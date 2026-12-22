@@ -228,7 +228,7 @@ class App {
     };
     c.onpointerup = up; c.onpointercancel = up; c.onpointerleave = () => { if (this.labels.hover) { this.labels.hover = null; wake(); } }; c.oncontextmenu = e => { if (near()) e.preventDefault(); }; c.ondblclick = e => { if (C.height < 2e4) this.closer(e.clientX, e.clientY); };
     c.addEventListener('wheel', e => { e.preventDefault(); C.glide = null; C.aim = [e.clientX, e.clientY]; const k = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 300 : 1, dy = max(-160, min(160, e.deltaY * k)) * (e.ctrlKey ? 5 : 1) * (C.height < 2e4 ? 1.8 : 1); if (calm) C.zoomAt(dy * .0016, C.aim); else C.spin = [C.spin[0], C.spin[1], max(-14, min(14, C.spin[2] + dy * .0068))]; wake(); }, { passive: false });
-    c.addEventListener('gesturestart', e => e.preventDefault()); addEventListener('keydown', e => { c.classList.remove('hand'); this.key(e); });
+    c.addEventListener('gesturestart', e => e.preventDefault()); addEventListener('keydown', e => { if (e.target !== $('q')) c.classList.remove('hand'); this.key(e); });
   }
   /** A step closer to a point of the ground. */
   closer(x, y, k = 3.6) { const C = this.camera; C.glide = null; C.aim = x === undefined ? null : [x, y]; if (calm) C.zoomAt(-k / 4.2, C.aim); else C.spin = [0, 0, max(-14, min(14, C.spin[2] - k))]; this.dirty = 2; }
