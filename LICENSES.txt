@@ -56,3 +56,112 @@ data/places.json  (place search)
 Towns from GeoNames (https://www.geonames.org/), licensed under Creative Commons Attribution 4.0
 International, shortened and repacked. Countries, regions, seas, peaks and landmarks from OpenStreetMap
 (see above), Natural Earth and Wikidata.
+
+
+Street level  (js/street.js, data/street.json)
+While someone looks at the ground up close, their browser fetches streets and pictures from outside services.
+Nothing of it is stored here. The page names the source of everything in view in its corner box.
+
+Streets, buildings and names: OpenFreeMap (https://openfreemap.org/), (c) OpenMapTiles
+(https://openmaptiles.org/), data from OpenStreetMap (https://www.openstreetmap.org/copyright), Open Database
+License 1.0.
+
+Aerial photos: the public offices below. Their terms are given as found in December 2026: in the offices' own
+service descriptions and pages or, where those say nothing, in the list of usable pictures kept by the
+OpenStreetMap community (https://osmlab.github.io/editor-layer-index/). Please check with the office before you
+use the pictures for anything else.
+
+- United States without Alaska and Hawaii: USDA NAIP (https://naip-usdaonline.hub.arcgis.com/), public domain (US
+  federal government).
+- United States: USGS (https://www.usgs.gov/programs/national-geospatial-program/national-map), public domain (US
+  federal government).
+- New York City: NYC OTI (https://opendata.cityofnewyork.us/), New York City open data, NYC.gov terms of use.
+- Washington, D.C.: DC GIS (https://opendata.dc.gov/), CC BY 4.0.
+- Massachusetts: MassGIS (https://www.mass.gov/orgs/massgis-bureau-of-geographic-information), no restrictions, credit
+  welcome.
+- Connecticut: CT ECO (https://cteco.uconn.edu/), public domain.
+- Vermont: VCGI (https://vcgi.vermont.gov/), open data under the Vermont Open Geodata Policy.
+- Maryland: MD iMAP (https://imap.maryland.gov/), open data of the State of Maryland.
+- Virginia: VGIN (https://vgin.vdem.virginia.gov/), see the terms on the office's page.
+- North Carolina: NC OneMap (https://www.nconemap.gov/), see the terms on the office's page.
+- Tennessee: TDOT (https://www.tn.gov/tdot.html), public domain.
+- Kentucky: KyFromAbove (https://kyfromabove.ky.gov/), public domain.
+- Ohio: OGRIP (https://ogrip.oit.ohio.gov/), available for public use, without warranty.
+- Indiana: Indiana GIO (https://www.indianamap.org/), CC0.
+- Kansas: Kansas NG911 (https://www.kansasgis.org/), public domain.
+- France: IGN (https://geoservices.ign.fr/), Licence Ouverte 2.0 (Etalab).
+- Spain: PNOA, scne.es (https://pnoa.ign.es/), CC BY 4.0, scne.es.
+- Portugal: DGT (https://www.dgterritorio.gov.pt/), CC BY 4.0.
+- Netherlands: Beeldmateriaal.nl (https://www.beeldmateriaal.nl/), CC BY 4.0.
+- Flanders and Brussels: Digitaal Vlaanderen (https://www.vlaanderen.be/digitaal-vlaanderen), free use, source to be
+  named: Digitaal Vlaanderen.
+- Wallonia: SPW (https://geoportail.wallonie.be/), CC BY 4.0.
+- Luxembourg: ACT (https://www.geoportail.lu/), CC0.
+- Switzerland, Liechtenstein: swisstopo (https://www.swisstopo.admin.ch/), free use, source to be named: (c)
+  swisstopo.
+- Austria: basemap.at (https://basemap.at/), CC BY 4.0.
+- Czechia: ČÚZK (https://geoportal.cuzk.gov.cz/), CC BY 4.0.
+- Slovenia: GURS (https://www.e-prostor.gov.si/), CC BY 4.0.
+- Poland: GUGiK (https://www.geoportal.gov.pl/), open data.
+- Estonia: Maa- ja Ruumiamet (https://geoportaal.maaamet.ee/), open data licence of the Estonian Land and Spatial
+  Development Board.
+- Helsinki: City of Helsinki (https://hri.fi/), CC BY 4.0, City Survey Services.
+- Gothenburg: Göteborgs Stad (https://goteborg.se/), CC0.
+- Svalbard: Norsk Polarinstitutt (https://geodata.npolar.no/), CC BY 4.0.
+- South Tyrol: Provincia di Bolzano (https://geoportal.buergernetz.bz.it/), CC BY 4.0.
+- Lower Saxony: LGLN (https://opengeodata.lgln.niedersachsen.de/), CC BY 4.0, LGLN (2026).
+- Baden-Wuerttemberg: LGL-BW (https://www.lgl-bw.de/), Datenlizenz Deutschland Namensnennung 2.0, LGL-BW (2026).
+- North Rhine-Westphalia: Geobasis NRW (https://www.bezreg-koeln.nrw.de/geobasis-nrw), Datenlizenz Deutschland Zero
+  2.0.
+- Brandenburg, Berlin: GeoBasis-DE/LGB, Geoportal Berlin (https://geobasis-bb.de/), Datenlizenz Deutschland
+  Namensnennung 2.0, (c) GeoBasis-DE/LGB; (c) Geoportal Berlin.
+- Mecklenburg-Western Pomerania: GeoBasis-DE/M-V (https://www.laiv-mv.de/), CC BY 4.0, (c) GeoBasis-DE/M-V.
+- Hesse: HVBG (https://hvbg.hessen.de/), free use without conditions.
+- Rhineland-Palatinate: GeoBasis-DE/LVermGeoRP (https://www.lvermgeo.rlp.de/), Datenlizenz Deutschland Namensnennung
+  2.0, (c) GeoBasis-DE / LVermGeoRP (2026).
+- Saxony: GeoSN (https://www.landesvermessung.sachsen.de/), Datenlizenz Deutschland Namensnennung 2.0.
+- Thuringia: GDI-Th (https://geoportal.thueringen.de/), CC BY 4.0, (c) GDI-Th.
+- Saarland: GeoBasis DE/LVGL-SL (https://geoportal.saarland.de/), Datenlizenz Deutschland Namensnennung 2.0.
+- Bavaria: Bayerische Vermessungsverwaltung (https://www.ldbv.bayern.de/), CC BY 4.0.
+- Saxony-Anhalt: GeoBasis-DE/LVermGeo LSA (https://www.lvermgeo.sachsen-anhalt.de/), Datenlizenz Deutschland
+  Namensnennung 2.0.
+- Hamburg: LGV Hamburg
+  (https://www.hamburg.de/politik-und-verwaltung/behoerden/bsw/landesbetrieb-geoinformation-und-vermessung),
+  Datenlizenz Deutschland Namensnennung 2.0.
+- Schleswig-Holstein: GeoBasis-DE/LVermGeo SH
+  (https://www.schleswig-holstein.de/DE/landesregierung/ministerien-behoerden/LVERMGEOSH/lvermgeosh_node.html), CC BY
+  4.0.
+- Japan: GSI Japan (https://maps.gsi.go.jp/development/ichiran.html), GSI content terms of use, source to be named:
+  Geospatial Information Authority of Japan; a few tiles hold Landsat 8 pictures (NASA, USGS) and GRUS pictures ((c)
+  Axelspace).
+- New South Wales, Canberra: State of New South Wales (https://www.spatial.nsw.gov.au/), CC BY 4.0, (c) State of New
+  South Wales (Spatial Services).
+- Quebec: MRNF Québec (https://www.donneesquebec.ca/recherche/dataset/imagerie-orthorectifiee-du-quebec), CC BY 4.0.
+- Toronto: City of Toronto (https://open.toronto.ca/), contains information licensed under the Open Government
+  Licence - Toronto.
+- Rio de Janeiro: IPP Rio (https://www.data.rio/), CC BY 4.0, Instituto Pereira Passos.
+- Uruguay: IDEuy (https://www.gub.uy/infraestructura-datos-espaciales/), open data of the Uruguayan government.
+
+CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+Datenlizenz Deutschland Namensnennung 2.0 and Zero 2.0: https://www.govdata.de/dl-de/by-2-0, https://www.govdata.de/dl-de/zero-2-0
+Licence Ouverte 2.0: https://www.etalab.gouv.fr/licence-ouverte-open-licence/
+Open Government Licence - Toronto: https://open.toronto.ca/open-data-licence/
+
+
+js/lib/earcut.js
+Earcut 3.3.0 (https://github.com/mapbox/earcut), which cuts shapes into triangles. ISC License.
+
+Copyright (c) 2026, Mapbox
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.

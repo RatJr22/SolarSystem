@@ -5,6 +5,8 @@
 <title>Solar system model</title>
 <meta name="claude:search" content="An interactive 3D model of the whole solar system at true scale: the Sun, planets, dwarf planets, 466 moons, 38,000 asteroids, comets and 33 spacecraft, placed with NASA JPL orbits for any date from 3000 BC to AD 3000. You fly between worlds, run time forwards or backwards, watch eclipses from the ground, cut planets open and replay missions. Zoom in on the Earth and it becomes a satellite map with borders, roads, place names and a search for 271,000 places, much like Google Earth. Dark, photographic look. Also called an orrery, planetarium or space simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Street level: aerial photos, streets and buildings from the map services in this list. Take the line out and the page asks no outside map service. -->
+<meta name="street" content="data/street.json">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Jost:wght@500;600&display=swap">
 <link rel="stylesheet" href="css/app.css">
@@ -78,6 +80,7 @@
     <h2>Earth up close</h2>
     <label class="sw"><input type="checkbox" id="l-borders"><span>Borders<small>Dashed where countries disagree</small></span></label>
     <label class="sw"><input type="checkbox" id="l-roads"><span>Roads</span></label>
+    <label class="sw if-street"><input type="checkbox" id="l-street"><span>Street level<small>Aerial photos, streets and buildings, fetched from outside map services when you come close</small></span></label>
     <h2>Small bodies</h2>
     <label class="sw"><input type="checkbox" id="l-small"><span>Notable asteroids and comets</span></label>
     <label class="sw"><input type="checkbox" id="l-smallOrbits"><span>Their orbits</span></label>
@@ -188,8 +191,11 @@
     <h3>The map of the Earth</h3>
     <ul>
       <li>The satellite pictures were put together from cloudless days in 2021, so newer buildings and roads are missing from them. Seas far from land are drawn from a coarser picture.</li>
-      <li>How close you can look depends on the place. All land is shown at 594 m per dot, and three quarters of it, where 99.9% of people live, at 148 m. Large cities and famous places have 37 m, and the middle of the biggest cities and many well-known sights 9.3 m, enough for blocks, parks and large buildings but not for cars or houses. The box in the corner tells you how sharp it gets where you are looking. There is no street level.</li>
-      <li>The ground is flat. Tilting the view shows the distance and the horizon, but no raised mountains or buildings.</li>
+      <li>How close you can look depends on the place. All land is shown at 594 m per dot, and three quarters of it, where 99.9% of people live, at 148 m. Large cities and famous places have 37 m, and the middle of the biggest cities and many well-known sights 9.3 m, enough for blocks, parks and large buildings but not for cars or houses. The box in the corner tells you how sharp it gets where you are looking.<span class="if-flat"> There is no street level.</span></li>
+      <li class="if-street">From about 5 km up, streets, buildings and their names appear everywhere, drawn from OpenStreetMap. In some places the ground is a real aerial photo with 9 to 60 cm per dot, from public mapping offices that offer them to everyone: the United States, much of western and central Europe, Japan, New South Wales, Québec, Toronto, Rio de Janeiro and Uruguay, home to about a tenth of all people. Alaska, Hawaii and Puerto Rico have 2 m per dot. The photos are from some months to some years old.</li>
+      <li class="if-street">Buildings are plain blocks. Their heights come from OpenStreetMap. Where it has none, the page estimates one from the buildings close by. The ground itself is flat, so hills and mountains do not rise.</li>
+      <li class="if-street">Street level comes live from outside map services, which see your internet address and the places you look at up close. You can switch it off under Layers.</li>
+      <li class="if-flat">The ground is flat. Tilting the view shows the distance and the horizon, but no raised mountains or buildings.</li>
       <li>Borders, roads and names come from OpenStreetMap as of 2026. Borders are drawn as they are controlled on the ground, dashed where countries disagree.</li>
     </ul>
     <h3>What is not exact</h3>
@@ -207,6 +213,7 @@
       <li>Spins, sizes and place names: International Astronomical Union working groups, NASA NAIF, USGS Gazetteer of Planetary Nomenclature.</li>
       <li>Maps: NASA, JPL-Caltech, GSFC Scientific Visualization Studio, USGS Astrogeology, Johns Hopkins APL and SwRI (New Horizons), NOAA ETOPO 2022, NASA Blue Marble and Black Marble.</li>
       <li>Earth up close: satellite pictures from <a href="https://esa-worldcover.org/">ESA WorldCover</a> 2021, CC BY 4.0, containing modified Copernicus Sentinel data, recoloured to match the globe. Borders, roads and names © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, by way of Protomaps, under the Open Database Licence. Further names from Natural Earth, Wikidata and <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.</li>
+      <li class="if-street">Street level: streets, buildings and names from <a href="https://openfreemap.org/">OpenFreeMap</a>, © <a href="https://openmaptiles.org/">OpenMapTiles</a>, data from <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>. Aerial photos from 52 public offices, named in the corner box while their pictures are in view and all listed in LICENSES.txt. Shapes are cut into triangles by Earcut, copyright Mapbox, ISC licence.</li>
       <li>Clouds of Earth and Venus and the water map: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0, resized.</li>
       <li>Shapes of asteroids, comets and small moons: NASA PDS and NAIF, ESA SPICE, JAXA.</li>
       <li>Saturn’s ring brightness and colour: profiles by <a href="https://bjj.mmedia.is/">Björn Jónsson</a> from Voyager and Cassini data.</li>

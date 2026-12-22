@@ -19,12 +19,12 @@ const FROM = { l0: -9, l1: 5.2, l2: 6.6, l3: 9, l4: 11.6, l5: 8.2, l6: 9, n0: -9
 const CUT = 4;
 
 const VS = `#version 300 es
-precision highp float; precision highp int; layout(location=0) in vec4 a; layout(location=1) in vec4 b; uniform mat3 uM; uniform vec3 uC,uE; uniform vec2 uTan,uHalf,uRange; uniform float uPer,uDpr; uniform vec4 uW[10]; uniform float uK[10];
+precision highp float; precision highp int; layout(location=0) in vec4 a; layout(location=1) in vec4 b; uniform mat3 uM; uniform vec3 uC,uE; uniform vec2 uTan,uHalf,uRange; uniform float uPer,uDpr,uEnd; uniform vec4 uW[10]; uniform float uK[10];
 out vec2 vP; flat out vec3 vL; flat out int vK; out float vA;
 void main(){
   int k=int(a.w+.5)-1; gl_Position=vec4(2.,2.,2.,1.); vP=vec2(0.); vL=vec3(0.); vK=0; vA=0.; if(k<0) return;
   vec3 p=uM*a.xyz+uC, q=uM*b.xyz+uC; const float N=-.002; if(p.z>N&&q.z>N) return; if(p.z>N) p=mix(q,p,(N-q.z)/(p.z-q.z)); if(q.z>N) q=mix(p,q,(N-p.z)/(q.z-p.z));
-  vec3 m=(p+q)*.5; float d=length(m), z=log2(78.2715/(d*uPer)); if(z<uRange.x||z>=uRange.y) return; vA=smoothstep(uK[k]-.35,uK[k]+.25,z)*smoothstep(.0,.05,dot(normalize(m-uE),-m/d)); if(vA<=0.) return;
+  vec3 m=(p+q)*.5; float d=length(m), z=log2(78.2715/(d*uPer)); if(z<uRange.x||z>=uRange.y) return; vA=smoothstep(uK[k]-.35,uK[k]+.25,z)*smoothstep(.0,.05,dot(normalize(m-uE),-m/d))*(k>2?1.-smoothstep(uEnd-.25,uEnd,z):1.); if(vA<=0.) return;
   float t=clamp((z-4.)/4.,0.,2.9999); int i=int(t); float w=mix(uW[k][i],uW[k][i+1],fract(t))*uDpr*.5, h=w+1.1*uDpr*min(1.,.45+w*.3); vec2 P=p.xy/(-p.z*uTan)*uHalf, Q=q.xy/(-q.z*uTan)*uHalf, D=Q-P; float L=length(D); D=L>1e-4?D/L:vec2(1.,0.);
   float s=(gl_VertexID&1)==0?-1.:1., g=h+1.; bool e=gl_VertexID>1; vP=vec2(e?L+g:-g,s*g); vL=vec3(L,w,h); vK=k; gl_Position=vec4(((e?Q:P)+D*(e?g:-g)+vec2(-D.y,D.x)*s*g)/uHalf,0.,1.);
 }`;
@@ -86,14 +86,14 @@ export class Atlas {
   }
   /** Which stretch of zoom each set of lines covers now: a coarser set steps in while a finer one is still on its way. */
   ranges() { const o = {}, L = MAIN.filter(s => this.sets[s]); let top = 99; for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; o[s] = [FROM[s], top]; if (this.open[s].length && this.full[s] && (s !== 'l3' || this.full.l6 !== false)) top = FROM[s]; } for (const s of [...EXTRA, 'l6']) if (this.sets[s]) o[s] = [FROM[s], 99]; return o; }
-  /** Draws borders and roads over the finished globe. */
-  draw(S, W, H, dpr, per, set, strength) {
-    if (!this.ready || strength <= 0) return; const gl = this.gl, R = this.ranges(), todo = [], peak = Atlas.zoom(S.alt, per); for (const s in R) for (const f of this.open[s] ?? []) { let k = KINDS.length - 1; while (k >= 0 && KINDS[k][1] - .35 > peak) k--; if (set.roads === false) k = min(k, 2); if (k < 0) continue; const L = []; for (const q of f.data.cells) if (q.ends[k] > 1 && S.see(q.c, q.r)) L.push(q.i * 16, q.ends[k] - 1); if (L.length) todo.push([f, R[s], L]); } if (!todo.length) return;
+  /** Draws borders and roads over the finished globe. street: finer streets, which go into the same layer and take over close to the ground. */
+  draw(S, W, H, dpr, per, set, strength, street) {
+    if (strength <= 0) return; const gl = this.gl, R = this.ready ? this.ranges() : {}, own = !!street?.inked(set), todo = [], peak = Atlas.zoom(S.alt, per); for (const s in R) for (const f of this.open[s] ?? []) { let k = KINDS.length - 1; while (k >= 0 && KINDS[k][1] - .35 > peak) k--; if (set.roads === false) k = min(k, 2); if (k < 0) continue; const L = []; for (const q of f.data.cells) if (q.ends[k] > 1 && S.see(q.c, q.r)) L.push(q.i * 16, q.ends[k] - 1); if (L.length) todo.push([f, R[s], L]); } if (!todo.length && !own) return;
     this.target(W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.BLEND); gl.blendEquation(gl.MAX);
     const p = this.G.use(this.G.program('lines', VS, FS)), M = S.M, mul = v => M.map(m => m[0] * v[0] + m[1] * v[1] + m[2] * v[2]), off = i => set.borders === false && i < 3; this.look0 ??= { w: new Float32Array(KINDS.flatMap(k => k[2])), c: new Float32Array(KINDS.flatMap(k => [...hex(k[3]), k[4]])) };
-    p.set({ uM: new Float32Array([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]), uE: mul(S.cam.map(x => -x)), uTan: S.tan, uHalf: [W / 2, H / 2], uPer: per, uDpr: dpr }); p.set({ uW: this.look0.w, uCol: this.look0.c, uK: new Float32Array(KINDS.map((k, i) => off(i) ? 99 : k[1])) });
+    p.set({ uM: new Float32Array([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]), uE: mul(S.cam.map(x => -x)), uTan: S.tan, uHalf: [W / 2, H / 2], uPer: per, uDpr: dpr, uEnd: own && street.cover ? street.from + .15 : 99 }); p.set({ uW: this.look0.w, uCol: this.look0.c, uK: new Float32Array(KINDS.map((k, i) => off(i) ? 99 : k[1])) });
     this.drawn = 0; for (const [f, r, L] of todo) { p.u.uC(mul(f.c.map((v, i) => v - S.cam[i]))); p.u.uRange(r); gl.bindVertexArray(f.data.vao); gl.bindBuffer(gl.ARRAY_BUFFER, f.data.buf); for (let i = 0; i < L.length; i += 2) { gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 16, L[i]); gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 16, L[i] + 16); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, L[i + 1]); this.drawn += L[i + 1]; } }
-    gl.bindVertexArray(null); gl.blendEquation(gl.FUNC_ADD); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.G.use(this.G.program('lay', FULL, LAY)).set({ uInk: this.ink, uA: strength }); gl.bindVertexArray(this.blank ??= gl.createVertexArray()); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
+    if (own) street.roads(); gl.bindVertexArray(null); gl.blendEquation(gl.FUNC_ADD); gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); this.G.use(this.G.program('lay', FULL, LAY)).set({ uInk: this.ink, uA: strength }); gl.bindVertexArray(this.blank ??= gl.createVertexArray()); gl.drawArrays(gl.TRIANGLES, 0, 3); gl.bindVertexArray(null);
   }
 
   /* ---------- names ---------- */
@@ -112,5 +112,5 @@ export class Atlas {
     }
   }
   /** Road numbers in view. */
-  signs(S, per, call) { if (!this.ready) return; const R = this.ranges(), cam = S.cam, M = S.M; for (const s in R) for (const f of this.open[s] ?? []) for (const [ref, k, a, b, c] of f.data.refs) { const x = a - cam[0], y = b - cam[1], z = c - cam[2], w = -(M[2][0] * x + M[2][1] * y + M[2][2] * z); if (w <= 0) continue; const X = (M[0][0] * x + M[0][1] * y + M[0][2] * z) / w, Y = (M[1][0] * x + M[1][1] * y + M[1][2] * z) / w; if (abs(X) > S.tan[0] || abs(Y) > S.tan[1]) continue; const L = Math.sqrt(x * x + y * y + z * z), zl = Atlas.zoom(L, per); if (zl < R[s][0] || zl >= R[s][1] || zl < KINDS[k][1] + 1.1 || -(a * x + b * y + c * z) < .1 * L * 6371) continue; call(ref, k, X, Y, zl); } }
+  signs(S, per, call) { if (!this.ready) return; const R = this.ranges(), cam = S.cam, M = S.M; for (const s in R) for (const f of this.open[s] ?? []) for (const [ref, k, a, b, c] of f.data.refs) { const x = a - cam[0], y = b - cam[1], z = c - cam[2], w = -(M[2][0] * x + M[2][1] * y + M[2][2] * z); if (w <= 0) continue; const X = (M[0][0] * x + M[0][1] * y + M[0][2] * z) / w, Y = (M[1][0] * x + M[1][1] * y + M[1][2] * z) / w; if (abs(X) > S.tan[0] || abs(Y) > S.tan[1]) continue; const L = Math.sqrt(x * x + y * y + z * z), zl = Atlas.zoom(L, per); if (zl < R[s][0] || zl >= R[s][1] || zl < KINDS[k][1] + 1.1 || -(a * x + b * y + c * z) < .1 * L * 6371) continue; call(ref, k, X, Y, a, b, c); } }
 }

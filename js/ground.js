@@ -24,10 +24,11 @@ precision highp float; layout(location=0) in vec3 aOff; layout(location=1) in ve
 void main(){ vec3 e=uM*aOff+uC; gl_Position=vec4(e.xy/uTan,0.,-e.z); vUV=uPad.x+aUV*uPad.y; }`;
 // Enlarged pictures are drawn with a sharper filter (Catmull-Rom) than plain blending between dots.
 const FS = `#version 300 es
-precision highp float; in vec2 vUV; uniform sampler2D uMap; uniform float uA; out vec4 o;
+precision highp float; in vec2 vUV; uniform sampler2D uMap; uniform float uA,uCut; out vec4 o;
 void main(){ vec2 s=vec2(textureSize(uMap,0)), dx=dFdx(vUV)*s, dy=dFdy(vUV)*s; float big=max(dot(dx,dx),dot(dy,dy)); vec3 c=texture(uMap,vUV).rgb;
   if(big<.7){ vec2 p=vUV*s, i=floor(p-.5)+.5, f=p-i, w0=f*(-.5+f*(1.-.5*f)), w1=1.+f*f*(-2.5+1.5*f), w2=f*(.5+f*(2.-1.5*f)), w3=f*f*(-.5+.5*f), w=w1+w2, a=(i-1.)/s, b=(i+w2/w)/s, d=(i+2.)/s;
     vec3 k=textureLod(uMap,vec2(b.x,a.y),0.).rgb*w.x*w0.y+textureLod(uMap,vec2(a.x,b.y),0.).rgb*w0.x*w.y+textureLod(uMap,b,0.).rgb*w.x*w.y+textureLod(uMap,vec2(d.x,b.y),0.).rgb*w3.x*w.y+textureLod(uMap,vec2(b.x,d.y),0.).rgb*w.x*w3.y; float n=w.x*w0.y+w0.x*w.y+w.x*w.y+w3.x*w.y+w.x*w3.y; c=mix(c,clamp(k/n,0.,1.),smoothstep(.7,.35,big)); }
+  if(uCut>.5){ vec3 q=textureLod(uMap,vUV,0.).rgb, k=textureLod(uMap,vUV,3.).rgb; if(min(q.r,min(q.g,q.b))>.98&&min(k.r,min(k.g,k.b))>.9||max(q.r,max(q.g,q.b))<.02&&max(k.r,max(k.g,k.b))<.08) discard; } // where a service has no photo it sends plain white or black
   o=vec4(c,1.)*uA; }`;
 
 /** What part of the globe a camera sees, worked out in the Earth's own axes. */
@@ -135,16 +136,24 @@ export class Ground {
     b.vao = gl.createVertexArray(); gl.bindVertexArray(b.vao); b.buf = this.G.buffer(a); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ARRAY_BUFFER, g.u); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 0, 0); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.e); gl.bindVertexArray(null);
   }
   target(W, H) {
-    const gl = this.gl; if (this.fw === W && this.fh === H) return; this.tex ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.NEAREST], [gl.TEXTURE_MAG_FILTER, gl.NEAREST], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
+    const gl = this.gl; if (this.fw === W && this.fh === H) return; this.tex ??= gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, this.tex); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, W, H, 0, gl.RGBA, gl.UNSIGNED_BYTE, null); for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
     if (!this.fbo) { this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.tex, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } this.fw = W; this.fh = H;
   }
-  /** Paints the pictures in view into a texture the size of the screen. */
-  paint(S, W, H, dpr, next) {
+  /** A second canvas with four samples in each dot, for painted ground with clean edges. */
+  fine(W, H) {
+    const gl = this.gl; this.soft ??= gl.createFramebuffer(); if (this.sw === W && this.sh === H) return this.soft; this.store ??= gl.createRenderbuffer(); gl.bindRenderbuffer(gl.RENDERBUFFER, this.store); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, 4, gl.RGBA8, W, H); gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, this.soft); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, this.store); this.sw = W; this.sh = H; return this.soft;
+  }
+  /** Gets the program for pictures ready for a view. pad: where a picture starts within its own margin, and how much of it is used. */
+  brush(S, pad) { const p = this.G.use(this.G.program('ground', VS, FS)), M = S.M; p.set({ uM: new Float32Array([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]), uTan: S.tan, uPad: pad }); p.u.uCut(0); return p; }
+  /** Paints the pictures in view into a texture the size of the screen. street: aerial photos and painted streets to go on top. */
+  paint(S, W, H, dpr, next, street) {
     this.frame++; const now = performance.now(), gl = this.gl; this.live = false; const limit = dpr > 1.4 ? 2.3 : 1.5; if (!this.ready) this.start();
     const L = this.choose(S, limit); if (next) this.choose(next, limit, 2.5); this.pump(now); this.upload(now); if (this.cuts.length) this.live = true; this.waiting = this.active + this.busy + this.cuts.length;
-    this.target(W, H); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-    const p = this.G.use(this.G.program('ground', VS, FS)), M = S.M; p.set({ uM: new Float32Array([M[0][0], M[1][0], M[2][0], M[0][1], M[1][1], M[2][1], M[0][2], M[1][2], M[2][2]]), uTan: S.tan, uPad: [PAD / (SIZE + 2 * PAD), SIZE / (SIZE + 2 * PAD)] });
+    this.target(W, H); const soft = !this.small && dpr < 1.5 && street?.painted; gl.bindFramebuffer(gl.FRAMEBUFFER, soft ? this.fine(W, H) : this.fbo); gl.viewport(0, 0, W, H); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.disable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE); gl.cullFace(gl.BACK); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const p = this.brush(S, [PAD / (SIZE + 2 * PAD), SIZE / (SIZE + 2 * PAD)]), M = S.M;
     for (const b of L) { const x = b.c.map((v, i) => v - S.cam[i]), a = min(1, (now - b.born) / 260); if (a < 1) this.live = true; p.u.uC(M.map(m => m[0] * x[0] + m[1] * x[1] + m[2] * x[2])); p.u.uMap(b.tex); p.u.uA(a); gl.bindVertexArray(b.vao); gl.drawElements(gl.TRIANGLES, this.grids[CELLS[b.L]].n, gl.UNSIGNED_SHORT, 0); }
+    street?.paint(now); if (soft) { gl.bindFramebuffer(gl.READ_FRAMEBUFFER, this.soft); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, this.fbo); gl.blitFramebuffer(0, 0, W, H, 0, 0, W, H, gl.COLOR_BUFFER_BIT, gl.NEAREST); }
     gl.bindVertexArray(null); gl.disable(gl.CULL_FACE); gl.bindFramebuffer(gl.FRAMEBUFFER, null); return this.tex;
   }
   /** How far the map has taken over at a height (km): [pictures, plain daylight, clouds]. */

@@ -1,8 +1,10 @@
 # Solar system model
 
-An interactive 3D model of the solar system that runs in a web browser. The Sun, the planets, 466 moons, dwarf planets, 38,000 asteroids, comets and 33 spacecraft stand where they really are on any date from 3000 BC to AD 3000. Zoom in on the Earth and it turns into a map, with satellite pictures, borders, roads and place names.
+An interactive 3D model of the solar system that runs in a web browser. The Sun, the planets, 466 moons, dwarf planets, 38,000 asteroids, comets and 33 spacecraft stand where they really are on any date from 3000 BC to AD 3000. Zoom in on the Earth and it turns into a map, with satellite pictures, borders, roads and place names, and closer still into streets and buildings.
 
 ![The Earth close up, with satellite pictures, borders and place names](docs/earth.jpg)
+
+![Sydney at street level: an aerial photo with the buildings standing on it](docs/street.jpg)
 
 ![Saturn with its rings and moons](docs/saturn.jpg)
 
@@ -49,18 +51,34 @@ The satellite pictures are cloud-free composites from the European Sentinel-2 sa
 | Large cities, their surroundings and famous places, home to about 1.6 billion people | 37 m per dot |
 | The middle of the biggest cities and many well-known sights | 9.3 m per dot |
 
-At 9.3 m you can make out blocks, parks, runways and large buildings, but not cars or single houses. The ground is flat: tilting the view does not raise mountains or buildings. Borders are drawn as OpenStreetMap has them, with disputed ones dashed.
+At 9.3 m you can make out blocks, parks, runways and large buildings, but not cars or single houses. Borders are drawn as OpenStreetMap has them, with disputed ones dashed.
+
+### Street level
+
+From about 5 km up, the page fetches more detail from outside map services as you look around:
+
+- **Streets, buildings and names, everywhere.** They are drawn from OpenStreetMap data, served by [OpenFreeMap](https://openfreemap.org/). Tilt the view and the buildings stand up. Their heights come from OpenStreetMap; where it has none, the page estimates one from the buildings close by.
+- **Aerial photos, 9 to 60 cm per dot, in some places.** They come from public mapping offices that offer them to everyone without a key: the United States, France, Spain, Portugal, Belgium, the Netherlands, Luxembourg, Germany, Switzerland, Austria, Czechia, Slovenia, Poland, Estonia, Japan, New South Wales, Québec and Uruguay, and around Helsinki, Gothenburg, Bolzano, Svalbard, Toronto and Rio de Janeiro. About a tenth of the world's people live there. Alaska, Hawaii and Puerto Rico have 2 m per dot.
+
+It needs an internet connection, but no account and no key. A few things to know:
+
+- The map services see the internet address of whoever is looking, and which places they look at up close.
+- Anyone can switch it off under **Layers**. To switch it off for everybody, take the line `<meta name="street" content="data/street.json">` out of `index.html`. The page then asks no outside map service.
+- The services are listed in `data/street.json`. Those for Luxembourg, Poland, Saxony-Anhalt, Hamburg and Schleswig-Holstein could not be tried out when this was written. Where a service does not answer, the page draws the streets instead.
+- The ground is flat: buildings stand up, hills and mountains do not.
+
+![Rome, where the page has no aerial photo: streets and buildings drawn from OpenStreetMap](docs/street-drawn.jpg)
 
 ## What is in the folders
 
 | Folder | Contents |
 |---|---|
-| `js/` | The program, plain JavaScript modules with no build step. `ephemeris.js` works out positions, `render.js` and `shaders.js` draw, `ground.js` and `atlas.js` handle the map of the Earth |
-| `data/` | Orbits, spins, moons, asteroids, stars, spacecraft paths, place search |
+| `js/` | The program, plain JavaScript modules with no build step. `ephemeris.js` works out positions, `render.js` and `shaders.js` draw, `ground.js` and `atlas.js` handle the map of the Earth, `street.js` and `streetwork.js` street level. `lib/` holds the one borrowed piece, Earcut |
+| `data/` | Orbits, spins, moons, asteroids, stars, spacecraft paths, place search, and the list of outside map services (`street.json`) |
 | `tex/` | Surface maps of the worlds |
 | `m/` | The map of the Earth: pictures (`b` to `e`, coarse to fine, several in each file; `index.json` says where each one starts), lines (`l`) and names (`n`) |
 | `css/`, `img/` | Styles and small pictures of the worlds |
 
 ## Sources and licences
 
-Third-party data and its terms are listed in [LICENSES.txt](LICENSES.txt). Orbits come from NASA JPL, surface maps from NASA and the USGS, satellite pictures of the Earth from ESA WorldCover and Copernicus, and borders, roads and names from © OpenStreetMap contributors.
+Third-party data and its terms are listed in [LICENSES.txt](LICENSES.txt). Orbits come from NASA JPL, surface maps from NASA and the USGS, satellite pictures of the Earth from ESA WorldCover and Copernicus, and borders, roads and names from © OpenStreetMap contributors. Street level uses OpenFreeMap © OpenMapTiles, data from OpenStreetMap, and the aerial photos of 52 public offices.

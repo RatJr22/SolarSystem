@@ -19,7 +19,7 @@ const MAP = {
 const ROAD = { 3: '#ffb74a', 4: '#ffd683', 5: '#ffedc2' };
 
 export class Labels {
-  constructor(canvas, renderer, world) { this.shown = new Map(); this.live = false; this.c = canvas; this.x = canvas.getContext('2d'); this.R = renderer; this.W = world; this.hits = []; this.wide = new Map(); this.features = null; this.safe = { l: 0, r: 0, t: 0, b: 0 }; }
+  constructor(canvas, renderer, world) { this.shown = new Map(); this.live = false; this.c = canvas; this.x = canvas.getContext('2d'); this.R = renderer; this.W = world; this.hits = []; this.wide = new Map(); this.features = null; this.font = FONT; this.safe = { l: 0, r: 0, t: 0, b: 0 }; }
   resize(w, h, dpr) { this.w = w; this.h = h; this.dpr = dpr; this.c.width = Math.round(w * dpr); this.c.height = Math.round(h * dpr); }
   /** View-space position → CSS pixels, or null behind the camera. */
   at(v) { const w = -v[2]; if (w <= 0) return null; const [tx, ty] = this.R.tan; return [(v[0] / w / tx * .5 + .5) * this.w, (.5 - v[1] / w / ty * .5) * this.h]; }
@@ -61,8 +61,8 @@ export class Labels {
 
   /** Names on the map of the Earth: countries, towns, seas, peaks and landmarks, then road numbers. The most important ones are placed first. */
   map(near, set) {
-    const A = this.R.atlas, { S, per } = near, c = this.x, L = [], now = performance.now(), old = this.shown, keep = new Map(), [tx, ty] = S.tan, W = this.w, H = this.h; let room = W * H / 11000;
-    if (set.places !== false) A.each(S, per, (d, i, X, Y, zl, out) => { const k = d.kind[i], m = MAP[k[0]]; if (!m || zl > m.to) return; const id = d.id * 1e6 + i; L.push({ s: d.z[i] + m.o - (k[1] ? .4 : 0) - (old.has(id) ? .35 : 0), id, d, i, m, k, zl, x: (X / tx * .5 + .5) * W, y: (.5 - Y / ty * .5) * H, a: min(1, out * 4) }); });
+    const A = this.R.atlas, T = this.R.street?.shown.length ? this.R.street : null, { S, per } = near, c = this.x, L = [], now = performance.now(), old = this.shown, keep = new Map(), [tx, ty] = S.tan, W = this.w, H = this.h; let room = W * H / 11000; T?.stand();
+    if (set.places !== false) A.each(S, per, (d, i, X, Y, zl, out) => { const k = d.kind[i], m = MAP[k[0]]; if (!m || zl > m.to) return; if (T && m.mark && zl > 14.6) { const p = T.perch(d.lon[i], d.lat[i], X, Y); if (!p) return; [X, Y] = p; } const id = d.id * 1e6 + i; L.push({ s: d.z[i] + m.o - (k[1] ? .4 : 0) - (old.has(id) ? .35 : 0), id, d, i, m, k, zl, x: (X / tx * .5 + .5) * W, y: (.5 - Y / ty * .5) * H, a: min(1, out * 4) }); });
     L.sort((p, q) => p.s - q.s || p.id - q.id); const said = new Map(), dots = L.filter(q => q.m.mark).slice(0, 60), quick = matchMedia('(prefers-reduced-motion:reduce)').matches;
     for (const q of L) {
       if (room <= 0) break; if (!this.clear(q.x, q.y) || (said.get(q.d.text[q.i]) ?? []).some(o => Math.hypot(o[0] - q.x, o[1] - q.y) < 220)) continue; // the same place can come from two sources
@@ -75,9 +75,13 @@ export class Labels {
       if (m.mark) { this.mark(m.mark, q.x, q.y, a, m.c, q.k[1] === 'C'); this.boxes.push([q.x - 5, q.y - 5, q.x + 5, q.y + 5]); } rows.forEach((r, j) => this.text(r, rows.length > 1 ? s[0] + (w - this.width(r, f)) / 2 : s[0], s[1] + (j - (rows.length - 1) / 2) * lh, m.c, a, f));
       this.hits.push({ at: { place: true, name: d.text[i], kind: q.k, lon: d.lon[i], lat: d.lat[i], z: d.z[i] }, box: [s[0] - 5, s[1] - h - 3, s[0] + w + 5, s[1] + h + 3], z: 3 });
     }
-    this.shown = keep; if (set.roads === false) return; let n = W * H / 42000; const used = [], f = `600 13px ${FONT}`; A.signs(S, per, (ref, k, X, Y) => {
-      if (n <= 0) return; const x = (X / tx * .5 + .5) * W, y = (.5 - Y / ty * .5) * H, w = this.width(ref, f) + 10; if (used.some(u => u[0] === ref && Math.hypot(u[1] - x, u[2] - y) < 260) || !this.free(x - w / 2 - 6, y - 14, x + w / 2 + 6, y + 14)) return; n--; used.push([ref, x, y]); this.boxes.push([x - w / 2, y - 10, x + w / 2, y + 10]);
-      c.globalAlpha = .95 * near.ink; c.fillStyle = 'rgba(16,16,18,.82)'; c.strokeStyle = ROAD[k] ?? '#fff'; c.lineWidth = 1.25; c.beginPath(); c.roundRect(x - w / 2, y - 9.5, w, 19, 4.5); c.fill(); c.stroke(); c.font = f; c.fillStyle = '#fff'; c.fillText(ref, x - w / 2 + 5, y + .5);
+    this.shown = keep; this.said = said; if (set.roads !== false) this.signs(near); this.R.street?.names(this, set, near.ink);
+  }
+  /** Road numbers in small plates. */
+  signs({ S, per, ink }) {
+    const A = this.R.atlas, c = this.x, [tx, ty] = S.tan, W = this.w, H = this.h; let n = W * H / 42000; const used = [], f = `600 13px ${FONT}`, T = this.R.street?.shown.length ? this.R.street : null; A.signs(S, per, (ref, k, X, Y, a, b, e) => {
+      if (n <= 0 || T?.hides(a, b, e)) return; const x = (X / tx * .5 + .5) * W, y = (.5 - Y / ty * .5) * H, w = this.width(ref, f) + 10; if (used.some(u => u[0] === ref && Math.hypot(u[1] - x, u[2] - y) < 260) || !this.free(x - w / 2 - 6, y - 14, x + w / 2 + 6, y + 14)) return; n--; used.push([ref, x, y]); this.boxes.push([x - w / 2, y - 10, x + w / 2, y + 10]);
+      c.globalAlpha = .95 * ink; c.fillStyle = 'rgba(16,16,18,.82)'; c.strokeStyle = ROAD[k] ?? '#fff'; c.lineWidth = 1.25; c.beginPath(); c.roundRect(x - w / 2, y - 9.5, w, 19, 4.5); c.fill(); c.stroke(); c.font = f; c.fillStyle = '#fff'; c.fillText(ref, x - w / 2 + 5, y + .5);
     });
   }
   /** Small marks: a dot for towns (ringed for capitals), a triangle for peaks, a diamond for sights, an aeroplane for airports. */
@@ -101,7 +105,7 @@ export class Labels {
 
   /** A ruler for distances at the depth of the world being followed. */
   scale(view) {
-    const c = this.x, perPx = (this.R.home ? max(.05, this.R.home.range) : view.dist) * this.R.tan[1] * 2 / this.h, goal = perPx * 120, asAU = goal > .2 * AU, u = asAU ? AU : 1, e = 10 ** Math.floor(Math.log10(goal / u)), m = goal / u / e, k = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * e, w = k * u / perPx, t = asAU ? `${num(k)} AU` : km(k); const x = this.safe.l + 18, y = this.h - this.safe.b - 16; if (this.w < 520) return;
+    const c = this.x, perPx = (this.R.home ? max(.005, this.R.home.range) : view.dist) * this.R.tan[1] * 2 / this.h, goal = perPx * 120, asAU = goal > .2 * AU, u = asAU ? AU : 1, e = 10 ** Math.floor(Math.log10(goal / u)), m = goal / u / e, k = (m >= 5 ? 5 : m >= 2 ? 2 : 1) * e, w = k * u / perPx, t = asAU ? `${num(k)} AU` : km(k); const x = this.safe.l + 18, y = this.h - this.safe.b - 16; if (this.w < 520) return;
     c.beginPath(); c.moveTo(x, y - 5); c.lineTo(x, y); c.lineTo(x + w, y); c.lineTo(x + w, y - 5); const near = this.R.home?.ink > 0; if (near) { c.globalAlpha = .7; c.strokeStyle = '#000'; c.lineWidth = 4; c.stroke(); } // a dark edge, for snow and sand
     c.globalAlpha = near ? 1 : .75; c.strokeStyle = near ? '#fff' : '#d8d4ca'; c.lineWidth = near ? 1.5 : 1.25; c.stroke(); this.text(t, x + w + 9, y - 3, near ? '#fff' : '#d8d4ca', near ? 1 : .85, `500 13px ${FONT}`);
   }

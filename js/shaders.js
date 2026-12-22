@@ -81,8 +81,13 @@ vec2 gx,gy;
 vec4 tex(sampler2D s,vec2 uv){ return textureGrad(s,uv,gx,gy); }
 void main(){
   vec3 d=uRay*vRay; float L=length(d); vec3 dn=d/L; vec3 cr=cross(uO,uRay*vDel)/L; float p=length(cr), b=dot(uO,dn);
-  if(b>0.&&uC0>0.) discard;
-  float px=max(fwidth(p),1e-7), cover=uC0<0.?1.:clamp((1.-p)/px+.5,0.,1.);
+  bool up=b>0.&&uC0>0.;
+#ifdef ATMO
+  if(up&&uC0>uTop*(2.+uTop)) discard; // from inside the air, a look upwards still crosses some of it
+#else
+  if(up) discard;
+#endif
+  float px=max(fwidth(p),1e-7), cover=uC0<0.?1.:up?0.:clamp((1.-p)/px+.5,0.,1.);
   vec3 perp=cross(dn,cr); float h=sqrt(max(0.,1.-p*p)); vec3 P=perp-dn*h; if(p>1.) P=perp/p;
   float t=(-b-h)/L; vec3 V=-normalize(dn*uRad);
 #ifdef CUT
@@ -138,12 +143,17 @@ void main(){
   c*=uGain;
 #endif
   float al=cover;
+#ifdef PLAIN
+  // low over the ground: the sky as it looks by day, and haze in front of what is far away; all the light that bounces about in the air would be too much to add up here
+  float low=uFlat*smoothstep(.35,.85,exp(-(sqrt(1.+max(uC0,0.))-1.)/uAtm.x)); vec3 edge=vec3(.43,.58,.74), day=mix(mix(edge,vec3(.055,.165,.41),1.-exp(-3.2*max(0.,dot(dn,normalize(uO))))),mix(c,edge,1.-exp(-max(0.,-b-h)/uAtm.x*.1)),cover);
+  if(low>=1.){ outC=vec4(tone(day),1.)*uFade; gl_FragDepth=cover>.5?logDepth(t):1.; return; }
+#endif
 #ifdef ATMO
   { float R=1.+uTop; if(p<R){ float H=sqrt(R*R-p*p), t0=max(-H,-(-b)+0.), tc=-b; // distances measured from closest approach
-      float a0=max(-H,-tc), a1=cover>=1.?-h:H; vec3 od=vec3(0.),sc=vec3(0.); vec3 up=perp;
+      float a0=max(-H,-tc), a1=cover>=1.?-h:H; vec3 od=vec3(0.),sc=vec3(0.);
       bool hit=cover>=1.;  float pa=a0; float mc=dot(normalize(dn*uRad),S), g=uAtm.z;
       float pr=.0596831*(1.+mc*mc), pm=.1193662*((1.-g*g)*(1.+mc*mc))/((2.+g*g)*pow(max(1.+g*g-2.*g*mc,1e-3),1.5));
-      for(int i=1;i<=NS;i++){ float s=float(i)/float(NS), x; if(hit) x=mix(a0,a1,1.-(1.-s)*(1.-s)); else { float y=2.*s-1.; y=y*(.25+.75*y*y); x=a0<-.98*H?y*H:mix(a0,H,s); }
+      for(int i=1;i<=NS;i++){ float s=float(i)/float(NS), x; if(hit) x=mix(a0,a1,1.-(1.-s)*(1.-s)); else { float y=2.*s-1.; y=y*(.25+.75*y*y); x=a0<-.98*H?y*H:a0+(H-a0)*s*s*(1.6-.6*s); }
 #ifdef HAZE
         if(!hit) x=a0+(H-a0)*s*s*(1.6-.6*s);
 #endif
@@ -151,7 +161,11 @@ void main(){
         vec3 ex=(uBR*dr+uBE*dm)*ds; od+=ex*.5; vec3 st=sunT(hh,dot(Y,S)/r)*exp(-od); od+=ex*.5;
         sc+=st*ds*(uBR*dr*(pr+uAtm.w*.0796)+uBM*dm*(pm+uAtm.w*.0796)); }
       vec3 T=mix(exp(-od),vec3(1.),uFlat*.6*step(1.,cover)); sc*=3.14159*light*uAtmGain*(1.-.7*uFlat*step(1.,cover));
-      c=c*T+sc; if(cover<1.){ vec3 sky=sc; al=max(cover,clamp(max(max(1.-T.r,1.-T.g),max(1.-T.b,dot(sc,vec3(.33))*1.5)),0.,1.)); c=mix(sky/max(al,1e-3),c,cover); } } }
+      // from low down by day the sky hides the stars behind it
+      c=c*T+sc; if(cover<1.){ vec3 sky=sc; al=max(cover,clamp(max(max(1.-T.r,1.-T.g),max(1.-T.b,dot(sc,vec3(.33))*1.5)),0.,1.)); al=max(al,uFlat*smoothstep(.12,.5,exp(-(sqrt(1.+max(uC0,0.))-1.)/uAtm.x))); c=mix(sky/max(al,1e-3),c,cover); } } }
+#endif
+#ifdef PLAIN
+  c=mix(c,day,low); al=mix(al,1.,low);
 #endif
   if(al<=.001) discard;
   outC=vec4(tone(c),1.)*al*uFade; gl_FragDepth=cover>.5?logDepth(t):1.;

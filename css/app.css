@@ -20,7 +20,7 @@ a{color:inherit;text-underline-offset:3px}
 
 /* the picture */
 #gl,#ink{position:fixed;inset:0;width:100%;height:100%;display:block}
-#gl{touch-action:none;cursor:grab;outline-offset:-3px}#gl.hit{cursor:pointer}#gl.drag{cursor:grabbing}
+#gl{touch-action:none;cursor:grab;outline-offset:-3px}#gl.hand{outline:0}#gl.hit{cursor:pointer}#gl.drag{cursor:grabbing}
 #ink{pointer-events:none}
 .blink{animation:blink .45s ease-out}@keyframes blink{from{opacity:0}}
 
@@ -98,6 +98,7 @@ body.side #sizes{left:calc(var(--pad) + 358px)}
 #map{position:fixed;z-index:3;right:calc(var(--r,0px) + var(--pad));bottom:calc(var(--b,var(--dock)) + 12px);display:grid;border:1px solid var(--line);border-radius:14px;background:var(--panel);overflow:hidden}
 #map .sq{border-radius:0;text-decoration:none;font-weight:600;font-size:15px}#map .sq+.sq{border-top:1px solid var(--line)}#map .sq:focus-visible{outline-offset:-3px}
 #map [aria-pressed=true]{background:rgba(255,255,255,.18)}#m-needle{stroke:none}
+body:not(.street) .if-street,body.street .if-flat{display:none!important}
 #where{position:fixed;z-index:2;left:calc(var(--l,0px) + var(--pad) + 2px);bottom:calc(var(--dock) + 44px);font-size:14px;line-height:1.4;color:#d8d4cc;background:rgba(12,12,14,.58);border-radius:10px;padding:7px 12px 8px;margin-left:-2px;pointer-events:none;max-width:min(420px,calc(100% - var(--l,0px) - var(--r,0px) - 100px))}
 #where b{display:block;color:var(--ink);font-weight:600;font-size:15px}#where span{display:block}#w-credit{font-size:13px}#where a{pointer-events:auto;color:inherit}
 /* low over the Earth the map has the screen to itself */
@@ -165,7 +166,7 @@ table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:15px}th,t
   #watch{top:calc(var(--top) + 2px);width:calc(100% - 24px);padding:10px 12px 12px;display:block}#watch>div{margin-top:8px}#watch>div button{flex:1}
   #sizes{bottom:calc(var(--dock) + 6px)}body.carded #sizes,body.side #sizes{display:none}
   #where{top:calc(var(--top) + 2px);bottom:auto;font-size:13px;max-width:calc(100% - 24px)}#where b{font-size:14px}body.side #map,body.side #where{display:none}
-  body.mapping #hint{top:calc(var(--top) + 78px)}
+  body.mapping #hint{top:calc(var(--top) + 8px + var(--box,70px))}
 }
 @media(max-width:389px){#full{display:none}}@media(max-width:340px){#home{font-size:18px}}
 @media(max-height:520px){#strip{display:none}:root{--dock:70px}#hint{top:calc(var(--top) + 4px);bottom:auto}#c-head{padding-top:8px;padding-bottom:6px}#c-views{flex-wrap:nowrap;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}#c-views::-webkit-scrollbar{display:none}#c-views button{flex:none}}

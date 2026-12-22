@@ -24,7 +24,7 @@ export class Camera {
   /** Distance from a world's centre to its ground below the camera. */
   base(b = this.focus, el = this.el) { return b.type === 'craft' ? 0 : b.id === 'earth' ? groundR(sin(el)) : b.R; }
   /** How small movements are now: 1 far out, a few thousandths close to the ground. */
-  get grain() { return min(1, max(1e-5, this.height / 6371)); }
+  get grain() { return min(1, max(2e-6, this.height / 6371)); }
   /** Height above the ground of the Earth, km; Infinity anywhere else. */
   get height() { return this.focus.id === 'earth' && !this.obs && !this.flight ? this.dist - this.base() : Infinity; }
 
@@ -66,7 +66,7 @@ export class Camera {
 
   /** Travel over the Earth to a place: up, across and down again, only as high as the distance asks for (van Wijk and Nuij's path). h: height in km. */
   goTo(az, el, h, { tilt = 0, head = 0, quick = false } = {}) {
-    if (!this.lock) this.setLock(true); this.own = true; this.spin = [0, 0, 0]; const unit = (a, e) => [cos(e) * cos(a), cos(e) * sin(a), sin(e)], a = unit(this.az, this.el), b = unit(az, el), D = atan2(len(cross(a, b)), dot(a, b)) * 6371, h0 = max(.2, this.dist - this.base()), h1 = max(this.floor, h);
+    if (!this.lock) this.setLock(true); this.own = true; this.spin = [0, 0, 0]; const unit = (a, e) => [cos(e) * cos(a), cos(e) * sin(a), sin(e)], a = unit(this.az, this.el), b = unit(az, el), D = atan2(len(cross(a, b)), dot(a, b)) * 6371, h0 = max(.02, this.dist - this.base()), h1 = max(this.floor, h);
     if (quick) { this.az = az; this.el = el; this.dist = this.base() + h1; this.tilt = tilt; this.head = head; this.glide = null; return; }
     const p = 1.25, g = { a, b, az, el, h1, tilt, head, tilt0: this.tilt, head0: this.head, t: 0 }; if (D < .02 * h0) { g.S = max(1e-6, abs(log(h1 / h0)) / p); g.path = s => [s / g.S, h0 * exp(Math.sign(h1 - h0) * p * s)]; }
     else { const q = p ** 4 * D * D, b0 = (h1 * h1 - h0 * h0 + q) / (2 * h0 * p * p * D), b1 = (h1 * h1 - h0 * h0 - q) / (2 * h1 * p * p * D), r = x => x > 0 ? -log(x + sqrt(x * x + 1)) : log(sqrt(x * x + 1) - x), r0 = r(b0), r1 = r(b1); g.S = (r1 - r0) / p; g.path = s => [min(1, h0 / (p * p * D) * (cosh(r0) * tanh(p * s + r0) - sinh(r0))), h0 * cosh(r0) / cosh(p * s + r0)]; }

@@ -37,7 +37,7 @@ const seedOf = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c
 export class Renderer {
   constructor(canvas, world, data, { maxTex = 4096, budget = 5e8, small = false } = {}) {
     this.G = new GL(canvas); this.gl = this.G.gl; this.world = world; this.canvas = canvas; this.air = {}; this.ringTex = {}; this.meshes = {}; this.shapes = null; this.paths = new Map(); this.time = 0;
-    this.tex = new Textures(this.G, data.textures, { max: min(maxTex, this.G.maxTex), budget }); this.ringData = data.rings; this.ground = new Ground(this.G, { small }); this.atlas = new Atlas(this.G, { small });
+    this.tex = new Textures(this.G, data.textures, { max: min(maxTex, this.G.maxTex), budget }); this.ringData = data.rings; this.ground = new Ground(this.G, { small }); this.atlas = new Atlas(this.G, { small }); this.street = null;
     this.saveProfile('saturn', this.mainRings(data.rings));
     this.stars = this.makeStars(data.stars); this.figures = data.figures ? this.makeFigures(data.figures) : null; this.orbitGeom(); this.dotBuf = this.stream([[0, 3], [1, 4], [2, 4]], 11); this.pathGeom(); this.meshVao = {};
   }
@@ -195,7 +195,7 @@ export class Renderer {
     }
     this.drawDots(dots, set); gl.depthMask(false);
     if (!full) { if (set.grid || set.zone) this.drawPlane(set); if (set.belt && this.belt && !view.obs) this.drawBelt(set); if (!(this.home?.flat > .6)) this.drawOrbits(items, set); this.drawTails(items, set); }
-    const m = this.home; if (m && !(m.it.b === set.cut?.b)) { this.atlas.draw(m.S, this.W, this.H, this.dpr, m.per, set, m.ink * .94); gl.enable(gl.DEPTH_TEST); } gl.depthMask(true); return items;
+    const m = this.home; if (m && !(m.it.b === set.cut?.b)) { this.atlas.draw(m.S, this.W, this.H, this.dpr, m.per, set, m.ink * .94, this.street); this.street?.solid(set, this.ground.tex, m.range); gl.enable(gl.DEPTH_TEST); } gl.depthMask(true); return items;
   }
 
   /** Share of the Sun's disc covered by a body in front of it. */
@@ -247,8 +247,8 @@ export class Renderer {
   }
   /** Close to the Earth: paints the pictures of the ground in view, ready to be lit, and asks for the map that goes with them. */
   closeUp(it, F, set) {
-    const S = this.sight(it.rel, F); if (S.alt > 14000) return null; const [mix, flat, clouds] = Ground.blend(S.alt), per = S.per * this.dpr; this.home = { S, F, it, mix, flat, per, range: this.view.dist - groundR(S.dir[2]), ink: 1 - smooth(9000, 14000, S.alt) }; this.atlas.look(S, per, set); if (mix <= 0) return null;
-    const tex = this.ground.paint(S, this.W, this.H, this.dpr, this.next); this.gl.viewport(0, 0, this.W, this.H); this.gl.enable(this.gl.DEPTH_TEST); return { tex, mix, flat, clouds };
+    const S = this.sight(it.rel, F); if (S.alt > 14000) return null; const [mix, flat, clouds] = Ground.blend(S.alt), per = S.per * this.dpr; this.home = { S, F, it, mix, flat, per, range: this.view.dist - groundR(S.dir[2]), ink: 1 - smooth(9000, 14000, S.alt) }; this.atlas.look(S, per, set); this.street?.look(S, per, this.dpr, set); if (mix <= 0) return null;
+    const tex = this.ground.paint(S, this.W, this.H, this.dpr, this.next, this.street); this.gl.viewport(0, 0, this.W, this.H); this.gl.enable(this.gl.DEPTH_TEST); return { tex, mix, flat, clouds };
   }
   /** Near the ground the map is lit as at noon, whatever the hour: the Sun is moved overhead. */
   noon(s, home) { if (!home?.flat) return s; const u = this.home.S.dir, d = len(s), f = home.flat; return mul(norm(add(mul(s, (1 - f) / d), mul(u, f))), d); }
