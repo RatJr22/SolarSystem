@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Solar system model</title>
+<meta name="claude:search" content="An interactive 3D model of the whole solar system at true scale: the Sun, planets, dwarf planets, 466 moons, 38,000 asteroids, comets and 33 spacecraft, placed with NASA JPL orbits for any date from 3000 BC to AD 3000. You fly between worlds, run time forwards or backwards, watch eclipses from the ground, cut planets open and replay missions. Dark, photographic look. Also called an orrery, planetarium or space simulator.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Jost:wght@500;600&display=swap">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<canvas id="gl" tabindex="0" role="application" aria-label="3D view of the solar system. Arrow keys turn it, plus and minus zoom, space stops and starts time."></canvas>
+<canvas id="ink" aria-hidden="true"></canvas>
+
+<header id="top">
+  <button id="home" type="button" title="See the whole solar system">Solar system</button>
+  <div id="find" role="search">
+    <svg class="ico" aria-hidden="true"><use href="#i-find"/></svg>
+    <label class="vh" for="q">Find a world or a place on Earth</label>
+    <input id="q" type="text" inputmode="search" enterkeyhint="search" placeholder="Find a world or a place on Earth" autocomplete="off" autocapitalize="off" spellcheck="false" role="combobox" aria-expanded="false" aria-controls="found" aria-autocomplete="list">
+    <ul id="found" role="listbox" aria-label="Matches" hidden></ul>
+  </div>
+  <nav id="nav" aria-label="Panels">
+    <button type="button" id="nav-worlds" data-tab="worlds" aria-expanded="false">Worlds</button>
+    <button type="button" id="nav-events" data-tab="events" aria-expanded="false">Events</button>
+    <button type="button" id="nav-layers" data-tab="layers" aria-expanded="false">Layers</button>
+  </nav>
+  <button id="open-find" class="sq" type="button" aria-label="Search"><svg class="ico" aria-hidden="true"><use href="#i-find"/></svg></button>
+  <button id="open-menu" class="sq" type="button" aria-label="Worlds, events and layers"><svg class="ico" aria-hidden="true"><use href="#i-menu"/></svg></button>
+  <button id="full" class="sq" type="button" aria-label="Full screen" title="Full screen" hidden><svg class="ico" aria-hidden="true"><use href="#i-full"/></svg></button>
+  <span id="who"><claude-people></claude-people><claude-comment></claude-comment><claude-share></claude-share></span>
+</header>
+
+<aside id="side" aria-label="Browse" hidden>
+  <div class="tabs" role="tablist">
+    <button type="button" role="tab" id="tab-worlds" aria-controls="pane-worlds">Worlds</button>
+    <button type="button" role="tab" id="tab-events" aria-controls="pane-events">Events</button>
+    <button type="button" role="tab" id="tab-layers" aria-controls="pane-layers">Layers</button>
+    <button type="button" class="sq shut" id="side-close" aria-label="Close panel"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div id="who2"><claude-people></claude-people><claude-comment></claude-comment></div>
+
+  <section id="pane-worlds" role="tabpanel" aria-labelledby="tab-worlds">
+    <h2>Sun and planets</h2><div class="grid" id="g-planets"></div>
+    <h2>Largest moons</h2><div class="grid" id="g-moons"></div>
+    <p class="fine">All 466 known moons are listed on the card of the world they circle.</p>
+    <h2>Dwarf planets and distant worlds</h2><div class="grid" id="g-dwarfs"></div>
+    <h2>Asteroids</h2><div class="grid" id="g-small"></div>
+    <h2>Comets and visitors from other stars</h2><div class="grid" id="g-comets"></div>
+    <h2>Spacecraft</h2><div class="grid" id="g-craft"></div>
+    <p class="fine">Another 38,160 asteroids and comets can be found by name or number with search.</p>
+  </section>
+
+  <section id="pane-events" role="tabpanel" aria-labelledby="tab-events" hidden>
+    <div class="seg" role="group" aria-label="Which events"><button type="button" id="ev-great" aria-pressed="true">Great moments</button><button type="button" id="ev-soon" aria-pressed="false">Coming up</button></div>
+    <ul id="moments" class="cards"></ul>
+    <div id="soon-box" hidden>
+      <h2 id="soon-title">Coming up</h2>
+      <p class="fine" id="soon-note">Worked out from the positions in this model, counting from the date on screen.</p>
+      <ul id="soon" class="cards"></ul>
+      <button type="button" id="soon-more" class="wide">Show the next two years</button>
+    </div>
+  </section>
+
+  <section id="pane-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
+    <h2>Worlds</h2>
+    <label class="sw"><input type="checkbox" id="l-trueSize"><span>True sizes<small>Distances are always true. With this off, worlds are drawn larger so you can find them.</small></span></label>
+    <label class="sw"><input type="checkbox" id="l-names"><span>Names</span></label>
+    <label class="sw"><input type="checkbox" id="l-orbits"><span>Orbits of planets</span></label>
+    <label class="sw"><input type="checkbox" id="l-moonOrbits"><span>Orbits of moons</span></label>
+    <label class="sw"><input type="checkbox" id="l-smallMoons"><span>Small outer moons<small>Hundreds of captured moons, most a few kilometres wide</small></span></label>
+    <label class="sw"><input type="checkbox" id="l-places"><span>Place names<small>Craters, mountains and seas, and towns and sights on Earth</small></span></label>
+    <label class="sw"><input type="checkbox" id="l-fill"><span>Light the night side</span></label>
+    <label class="sw"><input type="checkbox" id="l-clouds"><span>Clouds on Earth</span></label>
+    <label class="sw"><input type="checkbox" id="l-surface"><span>See under the clouds of Venus and Titan<small>Radar and infrared maps</small></span></label>
+    <h2>Earth up close</h2>
+    <label class="sw"><input type="checkbox" id="l-borders"><span>Borders<small>Dashed where countries disagree</small></span></label>
+    <label class="sw"><input type="checkbox" id="l-roads"><span>Roads</span></label>
+    <h2>Small bodies</h2>
+    <label class="sw"><input type="checkbox" id="l-small"><span>Notable asteroids and comets</span></label>
+    <label class="sw"><input type="checkbox" id="l-smallOrbits"><span>Their orbits</span></label>
+    <label class="sw"><input type="checkbox" id="l-belt"><span>Asteroid catalogue<small>38,160 of the largest and best tracked, each on its own orbit</small></span></label>
+    <div id="mask" role="group" aria-label="Groups in the asteroid catalogue"></div>
+    <h2>Spacecraft</h2>
+    <label class="sw"><input type="checkbox" id="l-craft"><span>Spacecraft in flight</span></label>
+    <label class="sw"><input type="checkbox" id="l-craftPaths"><span>All flight paths</span></label>
+    <h2>Sky and guides</h2>
+    <label class="sw"><input type="checkbox" id="l-stars"><span>Stars</span></label>
+    <label class="sw"><input type="checkbox" id="l-sky"><span>Milky Way</span></label>
+    <label class="sw"><input type="checkbox" id="l-figures"><span>Constellations</span></label>
+    <label class="sw"><input type="checkbox" id="l-grid"><span>Distance grid<small>Rings in the plane of Earth’s orbit</small></span></label>
+    <label class="sw"><input type="checkbox" id="l-zone"><span>Habitable zone<small>Where a planet like Earth could keep liquid water, about 0.95 to 1.67 AU</small></span></label>
+  </section>
+  <button type="button" id="open-about" class="wide">Accuracy and sources</button>
+</aside>
+
+<section id="card" aria-label="About this world" hidden>
+  <div id="c-head">
+    <button type="button" id="c-grab" aria-expanded="false" aria-controls="c-body"><span class="vh">Show more</span></button>
+    <i class="pic" id="c-pic"></i>
+    <div><h1 id="c-name"></h1><p id="c-kind"></p></div>
+    <button type="button" class="sq shut" id="c-close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <div id="c-views">
+    <button type="button" id="v-close">Close-up</button>
+    <button type="button" id="v-map" aria-pressed="false" hidden>Map</button>
+    <button type="button" id="v-orbit">Whole orbit</button>
+    <button type="button" id="v-earth">From Earth</button>
+    <button type="button" id="v-inside" aria-pressed="false">Look inside</button>
+    <button type="button" id="v-lock" aria-pressed="false">Turn with it</button>
+  </div>
+  <div id="c-body">
+    <p id="c-about"></p>
+    <div id="c-gone" hidden><p id="c-gone-text"></p><button type="button" id="c-gone-go" class="wide"></button></div>
+    <div id="c-inside" hidden><h2>Inside</h2><ol id="c-layers"></ol></div>
+    <h2 id="c-now-title">Right now</h2><dl id="c-now"></dl>
+    <div id="c-visits" hidden><h2>Flybys and arrivals</h2><ul id="c-visit-list" class="cards"></ul></div>
+    <h2>Facts</h2><dl id="c-facts"></dl>
+    <div id="c-moons" hidden><h2 id="c-moons-title">Moons</h2><div class="grid" id="c-moon-list"></div><button type="button" id="c-moon-more" class="wide"></button></div>
+    <p class="fine" id="c-note"></p>
+  </div>
+</section>
+
+<div id="map" role="group" aria-label="Map controls" hidden>
+  <button type="button" class="sq" id="m-north" aria-label="Turn north up" title="Turn north up"><svg class="ico" id="m-needle" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 9H8z" fill="#ff8a65" stroke="none"/><path d="M12 21l4-9H8z" fill="currentColor" stroke="none" opacity=".75"/></svg></button>
+  <button type="button" class="sq" id="m-tilt" aria-pressed="false" aria-label="Tilt the view" title="Tilt the view">3D</button>
+  <button type="button" class="sq" id="m-in" aria-label="Zoom in" title="Zoom in"><svg class="ico" aria-hidden="true"><use href="#i-plus"/></svg></button>
+  <button type="button" class="sq" id="m-out" aria-label="Zoom out" title="Zoom out"><svg class="ico" aria-hidden="true"><use href="#i-minus"/></svg></button>
+  <button type="button" class="sq" id="m-globe" aria-label="See the whole Earth" title="See the whole Earth"><svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg></button>
+  <a class="sq" id="m-google" target="_blank" rel="noopener noreferrer" href="https://earth.google.com/web/" aria-label="Open this spot in Google Earth" title="Open this spot in Google Earth"><svg class="ico" aria-hidden="true"><use href="#i-out"/></svg></a>
+</div>
+<p id="where" hidden><b id="w-pos"></b><span id="w-more"></span><span id="w-credit">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>, Copernicus Sentinel 2021</span></p>
+
+<div id="watch" role="status" hidden><p><b id="watch-name"></b> <span id="watch-more"></span></p><div><button type="button" id="watch-card" hidden></button><button type="button" id="watch-leave">Leave</button></div></div>
+<div id="hint" role="status" hidden></div>
+<button type="button" id="sizes" hidden></button>
+
+<footer id="dock">
+  <div id="strip" role="group" aria-label="Go to"></div>
+  <div id="time">
+    <button type="button" id="play" class="sq" aria-label="Stop time"><svg class="ico" aria-hidden="true"><use id="play-ico" href="#i-stop"/></svg></button>
+    <button type="button" id="date" aria-expanded="false" aria-controls="when" title="Choose a date"><b id="date-day"></b><span id="date-time"></span></button>
+    <div id="speed"><label for="rate" id="rate-text"></label><input id="rate" type="range" min="-9" max="9" step="1" value="5"></div>
+    <button type="button" id="now">Now</button>
+  </div>
+</footer>
+
+<form id="when" hidden aria-label="Choose a date and time">
+  <div class="row">
+    <label>Day<input id="w-day" inputmode="numeric" maxlength="2" autocomplete="off"></label>
+    <label class="grow">Month<select id="w-month"><option value="1">January</option><option value="2">February</option><option value="3">March</option><option value="4">April</option><option value="5">May</option><option value="6">June</option><option value="7">July</option><option value="8">August</option><option value="9">September</option><option value="10">October</option><option value="11">November</option><option value="12">December</option></select></label>
+  </div>
+  <div class="row">
+    <label class="grow">Year<input id="w-year" inputmode="numeric" maxlength="4" autocomplete="off"></label>
+    <label>Era<select id="w-era"><option value="ad">AD</option><option value="bc">BC</option></select></label>
+    <label>Time, UTC<input id="w-time" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="00:00"></label>
+  </div>
+  <p id="w-error" class="fine" role="alert"></p>
+  <div class="row"><button type="submit" id="w-go" class="main">Go to this date</button><button type="button" id="w-close">Cancel</button></div>
+</form>
+
+<dialog id="about" aria-labelledby="about-title">
+  <div class="tabs"><h2 id="about-title">Accuracy and sources</h2><button type="button" class="sq shut" id="about-close" aria-label="Close"><svg class="ico" aria-hidden="true"><use href="#i-x"/></svg></button></div>
+  <div id="about-body">
+    <p>Every world stands where it was, is or will be on the date shown. Positions, spins, shadows and light all come from one calculation, checked against NASA’s Jet Propulsion Laboratory (JPL).</p>
+    <h3>How far off is it?</h3>
+    <p class="fine">Typical difference from JPL’s own long-range positions (DE441), in kilometres.</p>
+    <table>
+      <thead><tr><th scope="col">World</th><th scope="col">1900 to 2100</th><th scope="col">3000 BC to AD 3000</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Mercury</th><td>11</td><td>291</td></tr>
+        <tr><th scope="row">Venus</th><td>10</td><td>130</td></tr>
+        <tr><th scope="row">Earth</th><td>16</td><td>248</td></tr>
+        <tr><th scope="row">Moon</th><td>0.7</td><td>288</td></tr>
+        <tr><th scope="row">Mars</th><td>42</td><td>1,406</td></tr>
+        <tr><th scope="row">Jupiter to Pluto</th><td>28 to 38</td><td>37 or less</td></tr>
+      </tbody>
+    </table>
+    <ul>
+      <li>Other moons: the large and close ones are typically within 0.01% of their distance from the planet, the small distant ones about 0.3%, and the worst 1.2%. They were fitted to JPL’s modern orbits, so centuries away from today they drift.</li>
+      <li>Notable asteroids and comets: within 0.002% of their distance from the Sun on the dates JPL covers. Beyond those dates they follow a plain orbit and the error grows.</li>
+      <li>The asteroid catalogue uses fixed orbits for mid-2026. It is good for decades, not centuries.</li>
+      <li>Spacecraft: within 1% of their distance from the planet they are passing.</li>
+      <li>Eclipses: compared with all 23,962 in NASA’s catalogues from 2000 BC to AD 3000. Every one turns up here except two that barely touch the Earth’s faint outer shadow, and the type matches for all but 35 borderline ones. The moment of greatest eclipse agrees within 15 seconds from 1901 to 2100, and within 95 seconds at worst.</li>
+    </ul>
+    <h3>What is not exact</h3>
+    <ul>
+      <li>Earth’s clouds are one real satellite mosaic, not today’s weather. Land and sea ice change month by month.</li>
+      <li>Sunspots are placed at random, more of them near the peak of the 11-year cycle.</li>
+      <li>Jupiter’s and Saturn’s clouds are frozen in one map each. The Great Red Spot’s longitude is not tracked.</li>
+      <li>Worlds never seen up close, such as Eris or Sedna, are plain globes in their measured colour. Many small asteroids have an invented shape of the right size. Their cards say so.</li>
+      <li>Half of each large moon of Uranus, and part of Triton and Pluto, has never been photographed well.</li>
+      <li>Dates before 15 October 1582 use the Julian calendar. Before about 1600 the exact turn of the Earth is uncertain by minutes, and by hours in 3000 BC.</li>
+    </ul>
+    <h3>Sources</h3>
+    <ul>
+      <li>Orbits: JPL Horizons, DE440 and DE441, satellite ephemerides and Small-Body Database; VSOP87 (Bretagnon and Francou); ELP/MPP02 (Chapront and Francou).</li>
+      <li>Spins, sizes and place names: International Astronomical Union working groups, NASA NAIF, USGS Gazetteer of Planetary Nomenclature.</li>
+      <li>Maps: NASA, JPL-Caltech, GSFC Scientific Visualization Studio, USGS Astrogeology, Johns Hopkins APL and SwRI (New Horizons), NOAA ETOPO 2022, NASA Blue Marble and Black Marble.</li>
+      <li>Clouds of Earth and Venus and the water map: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0, resized.</li>
+      <li>Shapes of asteroids, comets and small moons: NASA PDS and NAIF, ESA SPICE, JAXA.</li>
+      <li>Saturn’s ring brightness and colour: profiles by <a href="https://bjj.mmedia.is/">Björn Jónsson</a> from Voyager and Cassini data.</li>
+      <li>Eclipse check: Five Millennium Catalogs of <a href="https://eclipse.gsfc.nasa.gov/SEcat5/SEcatalog.html">solar</a> and <a href="https://eclipse.gsfc.nasa.gov/LEcat5/LEcatalog.html">lunar</a> eclipses, Fred Espenak and Jean Meeus, NASA GSFC.</li>
+      <li>Stars: <a href="https://codeberg.org/astronexus/hyg">HYG database</a> by David Nash, <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a>. The shortened star table used here is shared under the same licence.</li>
+      <li>Constellation figures: d3-celestial, copyright 2015 Olaf Frohn, BSD 3-Clause licence. Its terms travel with this page in LICENSES.txt.</li>
+    </ul>
+    <h3>Keys</h3>
+    <p>Space stops and starts time. Square brackets change its speed. Arrows turn, plus and minus zoom, slash searches, Escape closes.</p>
+  </div>
+</dialog>
+
+<div id="load">
+  <div>
+    <p id="load-title">Solar system</p>
+    <p id="load-text">Loading orbits, moons and stars</p>
+    <div id="load-bar" role="progressbar" aria-labelledby="load-text" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+    <p id="load-size" class="fine"></p>
+  </div>
+</div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+  <symbol id="i-stop" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c5 5 5 12 0 17M12 3.5c-5 5-5 12 0 17"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></symbol>
+</defs></svg>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

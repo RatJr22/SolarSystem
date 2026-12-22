@@ -1,0 +1,4 @@
+*.webp binary -delta
+*.jpg binary
+data/** linguist-generated -diff
+m/** linguist-generated -diff
