@@ -15,7 +15,7 @@ export const PLANETS = {
     facts: [['Temperature', '464 °C, day and night'], ['Atmosphere', '96.5% carbon dioxide, 3.5% nitrogen; 92 bar'], ['Known since', 'Antiquity']],
     layers: [[.53, '#e8a552', 'Core', 'Iron; radius about 3,200 km, poorly known'], [.994, '#a4583a', 'Mantle', 'Hot rock that feeds the volcanoes'], [1, '#d2a676', 'Crust', 'Basalt, roughly 30 km']] },
   earth: { name: 'Earth', kind: 'Planet', color: '#7fb2e0', alb: .434, sym: 399,
-    about: 'The only place known to have life, and the only planet with oceans on its surface. The land and sea ice you see change with the month, the clouds are a fixed snapshot, and city lights come out on the night side.',
+    about: 'The only place known to have life, and the only planet with oceans on its surface. The land and sea ice you see change with the month, the clouds are a fixed snapshot, and city lights come out on the night side. Zoom in, or press Map, to see satellite pictures with borders, roads and names.',
     facts: [['Temperature', '−89 to 57 °C, average 15 °C'], ['Atmosphere', '78% nitrogen, 21% oxygen, 0.9% argon'], ['Surface', '71% ocean'], ['Highest and lowest points', 'Everest 8,849 m, Challenger Deep −10,935 m']],
     layers: [[.1917, '#fff0c0', 'Inner core', 'Solid iron and nickel at about 5,200 °C, radius 1,220 km'], [.546, '#f0a040', 'Outer core', 'Liquid iron whose motion makes the magnetic field'], [.895, '#c2502e', 'Lower mantle', 'Solid rock that creeps a few centimetres a year'], [.9945, '#8e3d2a', 'Upper mantle', 'Partly soft, down to 660 km'], [1, '#6f8a5a', 'Crust', '5 km under oceans, up to 70 km under mountains']] },
   mars: { name: 'Mars', kind: 'Planet', color: '#dd8a5c', alb: .17, sym: 499,

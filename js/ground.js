@@ -49,14 +49,14 @@ export class Ground {
   constructor(G, { small = false } = {}) {
     this.G = G; this.gl = G.gl; this.small = small; this.levels = NAMES.split('').map(() => []); this.ready = false; this.keep = small ? 30 : 90; this.bytes = small ? 2.4e7 : 9e7; this.count = 0; this.frame = 0; this.active = 0; this.queue = []; this.blocks = new Set(); this.blobs = new Map(); this.grids = {}; this.floor = 1.5; this.onload = () => {}; this.busy = 0; this.cuts = [];
   }
-  /** Reads the list of pictures. Called when the Earth comes near for the first time. */
+  /** Reads the list of pictures: a few lie one behind the other in each file. Called when the Earth comes near for the first time. */
   async start() {
     if (this.ready || this.starting) return; this.starting = true;
-    try { for (const [name, files] of await load('m/index.json', 'json')) this.add(NAMES.indexOf(name), files); this.ready = true; this.onload(); } catch { setTimeout(() => { this.starting = false; }, 5000); }
+    try { for (const [name, files] of await load('m/index.json', 'json')) this.add(`m/${name}.webp`, files); this.ready = true; this.onload(); } catch { setTimeout(() => { this.starting = false; }, 5000); }
   }
-  add(L, files) {
-    const H = TOP / 4 ** L; files.forEach(([r0, c0, nr, nc, k], i) => {
-      const f = { L, name: `m/${NAMES[L]}${i}.webp`, r0, c0, nr, nc, k, H, W: H * k, blocks: [], state: 0, tries: 0, after: 0 }; Object.assign(f, hull(-180 + c0 * f.W, 90 - r0 * H, nc * f.W, nr * H)); this.levels[L].push(f);
+  add(name, files) {
+    let at = 0; const pack = { name, files: [], whole: null }; files.forEach(([L, r0, c0, nr, nc, k, size]) => {
+      const H = TOP / 4 ** L, f = { L, pack, at, size, r0, c0, nr, nc, k, H, W: H * k, blocks: [], state: 0, tries: 0, after: 0 }; at += size; pack.files.push(f); Object.assign(f, hull(-180 + c0 * f.W, 90 - r0 * H, nc * f.W, nr * H)); this.levels[L].push(f);
     });
   }
   cut(f) { if (!f.blocks.length) for (let j = 0; j < f.nr; j++) for (let i = 0; i < f.nc; i++) f.blocks.push({ f, i, j, L: f.L, ...hull(-180 + (f.c0 + i) * f.W, 90 - (f.r0 + j) * f.H, f.W, f.H), tex: null, seen: 0, born: 0 }); return f.blocks; }
@@ -82,17 +82,29 @@ export class Ground {
   /* ---------- fetching ---------- */
   pump(now) {
     const want = new Map(); this.queue.sort((a, b) => a[0] - b[0]); for (const [p, b] of this.queue) { const L = want.get(b.f); if (L) L.push(b); else want.set(b.f, [b]); } this.queue = [];
-    for (const f of this.loading ?? []) if (!want.has(f) && now - f.asked > 1500 && f.stop) { f.stop.abort(); }
+    for (const f of this.loading ?? []) if (!want.has(f) && now - f.asked > 1500 && f.stop && !(f.pack.whole && f.pack.files.some(o => want.has(o)))) f.stop.abort();
     for (const [f, L] of want) {
       f.want = L; if (f.state) continue; if (this.blobs.has(f)) { if (this.busy < (this.small ? 1 : 2)) this.open(f); continue; }
-      if (this.active < (this.small ? 4 : 6) && now > f.after) this.fetch(f, now);
+      if (this.active < (this.asked ? this.small ? 4 : 6 : 1) && now > f.after && !f.pack.whole) this.fetch(f, now);
     }
   }
   async fetch(f, now) {
     f.state = 1; f.asked = now; f.stop = new AbortController(); this.active++; (this.loading ??= new Set()).add(f);
-    try { const r = await fetch(f.name, { signal: f.stop.signal }); if (!r.ok) throw new Error(r.status); const b = await r.blob(); this.blobs.set(f, b); f.tries = 0; let sum = 0; for (const [, x] of this.blobs) sum += x.size; for (const [k, x] of this.blobs) { if (sum < this.bytes || k === f) break; sum -= x.size; this.blobs.delete(k); } }
+    try { await this.read(f, f.stop.signal); f.tries = 0; let sum = 0; for (const [, x] of this.blobs) sum += x.size; for (const [k, x] of this.blobs) { if (sum < this.bytes || k === f) break; sum -= x.size; this.blobs.delete(k); } }
     catch (e) { if (e.name !== 'AbortError') { f.tries++; f.after = performance.now() + min(60, 2 ** f.tries) * 1000; } }
-    f.state = 0; f.stop = null; this.active--; this.loading.delete(f); this.onload();
+    f.state = 0; f.stop = null; f.pack.whole = null; this.active--; this.loading.delete(f); this.onload();
+  }
+  /** Fetches one picture out of its file, or the whole file where the server does not hand out parts. */
+  async read(f, signal) {
+    const P = f.pack, type = 'image/webp', many = P.files.length > 1; let r = null;
+    if (many && !this.wholly) {
+      try { r = await fetch(P.name, { signal, headers: { Range: `bytes=${f.at}-${f.at + f.size - 1}` } }); } catch (e) { if (e.name === 'AbortError') throw e; }
+      if (r?.status === 206) { this.asked = true; const b = await r.blob(); if (b.size !== f.size) throw new Error('part'); this.blobs.set(f, new Blob([b], { type })); return; }
+      if (r?.status === 416) r = null; if (r?.ok) this.wholly = this.asked = true;
+    }
+    P.whole = f; r ??= await fetch(P.name, { signal }); if (!r.ok) throw new Error(r.status); if (many) this.wholly = this.asked = true;
+    const b = await r.blob(), last = P.files[P.files.length - 1]; if (b.size !== last.at + last.size) throw new Error('size');
+    for (const o of P.files) if (o === f || !this.blobs.has(o)) this.blobs.set(o, b.slice(o.at, o.at + o.size, type));
   }
   /** Unpacks a picture and cuts out the squares that are wanted. */
   async open(f) {

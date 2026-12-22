@@ -30,7 +30,7 @@ To put it online with GitHub Pages, open **Settings → Pages** in this reposito
 | Go somewhere | click a world or a name | tap it | `/` to search |
 | Time | the bar at the bottom | the same | `Space` stops it, `[` `]` change its speed |
 
-Search finds worlds, asteroids and about 264,000 places on Earth.
+Search finds worlds, asteroids and about 271,000 places on Earth. It also takes coordinates, such as `48.86, 2.35`.
 
 ## How accurate it is
 
@@ -40,16 +40,14 @@ Search finds worlds, asteroids and about 264,000 places on Earth.
 
 ## The map of the Earth
 
-The pictures for this map are still being added to the repository, so for now some areas are blurrier than the table says.
-
 The satellite pictures are cloud-free composites from the European Sentinel-2 satellites, made from pictures taken in 2021.
 
 | Where | Finest detail |
 |---|---|
 | All land | 594 m per dot |
-| Everywhere people live | 148 m per dot |
-| Many cities, their surroundings and famous places | 37 m per dot |
-| Capitals, large cities and well-known sights | 9.3 m per dot |
+| Three quarters of the land, where 99.9% of people live | 148 m per dot |
+| Large cities, their surroundings and famous places, home to about 1.6 billion people | 37 m per dot |
+| The middle of the biggest cities and many well-known sights | 9.3 m per dot |
 
 At 9.3 m you can make out blocks, parks, runways and large buildings, but not cars or single houses. The ground is flat: tilting the view does not raise mountains or buildings. Borders are drawn as OpenStreetMap has them, with disputed ones dashed.
 
@@ -60,7 +58,7 @@ At 9.3 m you can make out blocks, parks, runways and large buildings, but not ca
 | `js/` | The program, plain JavaScript modules with no build step. `ephemeris.js` works out positions, `render.js` and `shaders.js` draw, `ground.js` and `atlas.js` handle the map of the Earth |
 | `data/` | Orbits, spins, moons, asteroids, stars, spacecraft paths, place search |
 | `tex/` | Surface maps of the worlds |
-| `m/` | Pictures (`b` to `f`, coarse to fine), lines (`l`) and names (`n`) for the map of the Earth |
+| `m/` | The map of the Earth: pictures (`b` to `e`, coarse to fine, several in each file; `index.json` says where each one starts), lines (`l`) and names (`n`) |
 | `css/`, `img/` | Styles and small pictures of the worlds |
 
 ## Sources and licences

@@ -82,22 +82,25 @@ export class Panels {
   syncLayers() { for (const i of document.querySelectorAll('#pane-layers input')) i.checked = !!this.app.set[i.id.slice(2)]; }
 
   /* ---------- search ---------- */
-  buildIndex() { const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2010-\u2015]/g, '-').replace(/[\u02bb\u02bc\u2018\u2019'`\u01c0-\u01c3]/g, '').toLowerCase(), w = { star: 9, planet: 9, dwarf: 7, craft: 5, comet: 4.5, small: 4.5 }; this.plain = plain; this.index = this.W.list.filter(b => b.belt === undefined).map(b => ({ b, t: plain(b.name), a: b.key ? plain(designation(b)) : '', n: b.name, k: b.kind, w: w[b.type] ?? (b.R > 1000 ? 6 : b.R > 100 ? 4 : 2) })); }
+  buildIndex() { const odd = { ł: 'l', ø: 'o', đ: 'd', ß: 'ss', æ: 'ae', œ: 'oe', ı: 'i', þ: 'th', ð: 'd', ħ: 'h', ŋ: 'n', ə: 'e' }, plain = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\u2010-\u2015]/g, '-').replace(/[\u02bb\u02bc\u2018\u2019'`\u01c0-\u01c3]/g, '').toLowerCase().replace(/[łøđßæœıþðħŋə]/g, c => odd[c]), w = { star: 9, planet: 9, dwarf: 7, craft: 5, comet: 4.5, small: 4.5 }; this.plain = plain; this.index = this.W.list.filter(b => b.belt === undefined).map(b => ({ b, t: plain(b.name), a: b.key ? plain(designation(b)) : '', n: b.name, k: b.kind, w: b.id === 'halley' ? 7 : w[b.type] ?? (b.R > 1000 ? 6 : b.R > 100 ? 4 : 2) })); }
+  /** Place names as people type them: no dashes or dots, and saint, mount and fort in their short forms. */
+  flat(s) { const short = { saint: 'st', sainte: 'ste', mount: 'mt', fort: 'ft' }; return this.plain(s).replace(/-/g, ' ').replace(/[.,]/g, '').replace(/\b(saint|sainte|mount|fort)\b/g, w => short[w]); }
   addCatalogue(rows) { this.rows = rows; this.more = rows.map((r, i) => ({ i, n: r[0], t: this.plain(r[0]) })); }
   /** Two hundred thousand towns, sights, seas and mountains, fetched when someone first searches. Sorted by size, all names in one long text. */
   async loadPlaces() {
     if (this.places || this.asked) return; this.asked = true; try {
-      const [kinds, ...rows] = await load('data/places.json', 'json'), V = new Uint8Array(128); { let n = 0; for (let c = 32; c < 127; c++) if (c !== 34 && c !== 92) V[c] = n++; } const names = rows.map(r => r[0]).join('|'), text = '|' + this.plain(names) + '|', at = new Uint32Array(rows.reduce((s, r) => s + r[2].length / 2, 0)); let i = 0, j = 0; while (i < at.length && j >= 0) { at[i++] = j; j = text.indexOf('|', j + 1); }
-      this.places = { kinds, V, text, at, names: names.split('|'), xy: rows.map(r => r[1]).join(''), kind: rows.map(r => r[2]).join(''), size: rows.map(r => r[3]).join('') }; if (this.places.names.length !== at.length) throw new Error('places'); if (document.activeElement === $('q')) $('q').oninput();
+      const [kinds, ...rows] = await load('data/places.json', 'json'), V = new Uint8Array(128); { let n = 0; for (let c = 32; c < 127; c++) if (c !== 34 && c !== 92) V[c] = n++; } const names = rows.map(r => r[0]).join('|'), text = '|' + this.flat(names) + '|', at = new Uint32Array(rows.reduce((s, r) => s + r[2].length / 2, 0)); let i = 0, j = 0; while (i < at.length && j >= 0) { at[i++] = j; j = text.indexOf('|', j + 1); }
+      this.places = { kinds, V, text, at, names: names.split('|'), xy: rows.map(r => r[1]).join(''), kind: rows.map(r => r[2]).join(''), size: rows.map(r => r[3]).join(''), rank: rows.map(r => r[4]).join('') }; if (this.places.names.length !== at.length) throw new Error('places'); if (document.activeElement === $('q')) $('q').oninput();
     } catch (e) { console.error(e); this.places = null; setTimeout(() => { this.asked = false; }, 4000); }
   }
   place(i) { const P = this.places, d = (s, j, n) => { let v = 0; for (let k = 0; k < n; k++) v = v * 90 + P.V[s.charCodeAt(j + k)]; return v; }, [kind, what] = P.kinds[d(P.kind, i * 2, 2)], z = d(P.size, i * 2, 2), size = Math.exp(z / 400) - 1, town = kind === 't'; return { place: true, name: P.names[i], n: P.names[i], kind, lon: d(P.xy, i * 8, 4) / 1e4 - 180, lat: d(P.xy, i * 8 + 4, 4) / 1e4 - 90, k: town && size > 900 ? `${what}, ${size >= 1e6 ? `${F.num(size / 1e6, 2)} million` : F.num(Math.round(size), 2)} people` : what, z: town ? size > 1e6 ? 4 : 8 : undefined, h: town ? undefined : size, size }; }
   findPlaces(q) {
     const P = this.places, out = []; if (!P || q.length < 2) return out; const seen = new Set(), scan = (key, base, cap) => { let j = -1, n = 0; while (n < cap && (j = P.text.indexOf(key, j + 1)) >= 0) { let a = 0, b = P.at.length - 1; const p = key[0] === '|' ? j : j - 1; while (a < b) { const m = a + b + 1 >> 1; if (P.at[m] <= p) a = m; else b = m - 1; } if (seen.has(a)) continue; seen.add(a); n++; out.push([base, a]); } };
-    scan(`|${q}|`, 40, 12); scan(`|${q}`, 20, 30); if (q.length > 2) scan(` ${q}`, 11, 12); return out.map(([s, i]) => { const x = this.place(i); return [s + min(8.5, x.kind === 't' ? Math.log10(x.size + 1) * 1.15 : { K: 8.5, x: 7, n: 8 }[x.kind[0]] ?? 5), x]; });
+    q = this.flat(q); for (const t of q.startsWith('the ') ? [q, q.slice(4)] : [q]) { scan(`|${t}|`, 34, 12); for (const w of ['mt', 'lake', 'the']) scan(`|${w} ${t}|`, 32, 4); scan(`|${t} `, 31, 14); scan(`|${t}`, 24, 26); if (t.length > 2) { scan(` ${t}|`, 20, 8); scan(` ${t} `, 17, 8); scan(` ${t}`, 14, 10); } }
+    return out.map(([s, i]) => { const r = P.V[P.rank.charCodeAt(i)]; return [s + r / 10 - (q.length < 5 && (s > 31 ? r < 50 : s > 30 && r < 62) ? 6 : 0), this.place(i)]; }); // a village called Mar or Ven stays below Mars and Venus
   }
   match(q) {
-    q = this.plain(q.trim()).replace(/\|/g, ''); if (!q) return []; const score = t => { const i = t.indexOf(q); return i < 0 ? 0 : t === q ? 40 : i === 0 ? 20 : /[\s(/-]/.test(t[i - 1]) ? 12 : q.length > 2 ? 3 : 0; }, out = []; for (const x of this.index) { const s = max(score(x.t), x.a ? score(x.a) : 0) || (score(plainKind(x.k)) > 11 && q.length > 3 ? 1 : 0); if (s) out.push([s + x.w, x]); }
+    const here = coords(q); if (here) return [here]; q = this.plain(q.trim()).replace(/\|/g, ''); if (!q) return []; const score = t => { const i = t.indexOf(q); return i < 0 ? 0 : t === q ? 40 : i === 0 ? 25 : /[\s(/-]/.test(t[i - 1]) ? 12 : q.length > 2 ? 3 : 0; }, out = []; for (const x of this.index) { const s = max(score(x.t) + (x.t.startsWith(q) && (x.w > 5 ? 6 : x.w === 4 ? 4 : 0)), x.a ? score(x.a) : 0) || (score(plainKind(x.k)) > 11 && q.length > 3 ? 1 : 0); if (s) out.push([s + x.w, x]); }
     if (this.more && q.length > 1) { let n = 0; for (const x of this.more) { const s = score(x.t); if (s) { out.push([s + min(1.5, (this.rows[x.i][8] || 1) / 200), x]); if (++n > 4000) break; } } }
     out.push(...this.findPlaces(q));
     return out.sort((a, b) => b[0] - a[0]).slice(0, 30).map(x => x[1]);
@@ -200,6 +203,12 @@ export class Panels {
 }
 const KIND = { C: 'Centaur', K: 'Comet', I: 'Inner-belt asteroid', M: 'Main-belt asteroid', A: 'Mars-crossing asteroid', N: 'Near-Earth asteroid', O: 'Outer-belt asteroid', J: 'Jupiter Trojan', T: 'Trans-Neptunian object' };
 const plainKind = s => s.toLowerCase();
+/** A point on Earth typed as numbers: 48.86, 2.35 or 33.9 S 151.2 E or 48°51'30"N 2°17'40"E, latitude first. */
+const coords = s => {
+  const one = String.raw`([-+]?\d{1,3}(?:\.\d+)?)\s*(?:°\s*)?(?:(\d{1,2}(?:\.\d+)?)\s*'\s*)?(?:(\d{1,2}(?:\.\d+)?)\s*"\s*)?`, t = s.trim().toUpperCase().replace(/[\u2010-\u2015\u2212]/g, '-').replace(/[\u2018\u2019\u2032]/g, "'").replace(/[\u201c\u201d\u2033]/g, '"'), m = t.match(new RegExp(`^${one}([NS])?\\s*[,;]?\\s*${one}([EW])?$`));
+  if (!m || !/[.,;°NSEW]/.test(t) || !/[\s,;NS]/.test(t.slice(1, -1))) return null; const part = i => (abs(+m[i]) + (+m[i + 1] || 0) / 60 + (+m[i + 2] || 0) / 3600) * (/^-/.test(m[i]) !== /[SW]/.test(m[i + 3] ?? '') ? -1 : 1), lat = part(1), lon = part(5);
+  if (abs(lat) > 90 || abs(lon) > 180) return null; const name = `${F.fixed(abs(lat), 4)}° ${lat < 0 ? 'S' : 'N'}, ${F.fixed(abs(lon), 4)}° ${lon < 0 ? 'W' : 'E'}`; return { place: true, name, n: name, kind: 'x', lon, lat, k: 'Point on Earth', h: 8, size: 8 };
+};
 /** The number or official designation of a catalogued small body: 99942 Apophis, 1P/Halley, C/1995 O1 (Hale–Bopp), 1998 KY26. */
 const designation = b => /^\d+$/.test(b.key) ? (/^\d{4} [A-Z]{2}\d*$/.test(b.name) ? `${b.key} (${b.name})` : `${b.key} ${b.name}`) : /^\d+[PI]$/.test(b.key) ? (b.name.startsWith(b.key) ? b.name : `${b.key}/${b.name}`) : /^C_/.test(b.key) ? `C/${b.key.slice(2).replace('_', ' ')} (${b.name.replace(/ \(.*/, '')})` : b.key.replace('_', ' ');
 /** Keep accents readable on the dark panels. */

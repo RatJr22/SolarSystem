@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Solar system model</title>
-<meta name="claude:search" content="An interactive 3D model of the whole solar system at true scale: the Sun, planets, dwarf planets, 466 moons, 38,000 asteroids, comets and 33 spacecraft, placed with NASA JPL orbits for any date from 3000 BC to AD 3000. You fly between worlds, run time forwards or backwards, watch eclipses from the ground, cut planets open and replay missions. Dark, photographic look. Also called an orrery, planetarium or space simulator.">
+<meta name="claude:search" content="An interactive 3D model of the whole solar system at true scale: the Sun, planets, dwarf planets, 466 moons, 38,000 asteroids, comets and 33 spacecraft, placed with NASA JPL orbits for any date from 3000 BC to AD 3000. You fly between worlds, run time forwards or backwards, watch eclipses from the ground, cut planets open and replay missions. Zoom in on the Earth and it becomes a satellite map with borders, roads, place names and a search for 271,000 places, much like Google Earth. Dark, photographic look. Also called an orrery, planetarium or space simulator.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600&family=Jost:wght@500;600&display=swap">
@@ -185,6 +185,13 @@
       <li>Spacecraft: within 1% of their distance from the planet they are passing.</li>
       <li>Eclipses: compared with all 23,962 in NASA’s catalogues from 2000 BC to AD 3000. Every one turns up here except two that barely touch the Earth’s faint outer shadow, and the type matches for all but 35 borderline ones. The moment of greatest eclipse agrees within 15 seconds from 1901 to 2100, and within 95 seconds at worst.</li>
     </ul>
+    <h3>The map of the Earth</h3>
+    <ul>
+      <li>The satellite pictures were put together from cloudless days in 2021, so newer buildings and roads are missing from them. Seas far from land are drawn from a coarser picture.</li>
+      <li>How close you can look depends on the place. All land is shown at 594 m per dot, and three quarters of it, where 99.9% of people live, at 148 m. Large cities and famous places have 37 m, and the middle of the biggest cities and many well-known sights 9.3 m, enough for blocks, parks and large buildings but not for cars or houses. The box in the corner tells you which you are looking at. There is no street level.</li>
+      <li>The ground is flat. Tilting the view shows the distance and the horizon, but no raised mountains or buildings.</li>
+      <li>Borders, roads and names come from OpenStreetMap as of 2026. Borders are drawn as they are controlled on the ground, dashed where countries disagree.</li>
+    </ul>
     <h3>What is not exact</h3>
     <ul>
       <li>Earth’s clouds are one real satellite mosaic, not today’s weather. Land and sea ice change month by month.</li>
@@ -199,6 +206,7 @@
       <li>Orbits: JPL Horizons, DE440 and DE441, satellite ephemerides and Small-Body Database; VSOP87 (Bretagnon and Francou); ELP/MPP02 (Chapront and Francou).</li>
       <li>Spins, sizes and place names: International Astronomical Union working groups, NASA NAIF, USGS Gazetteer of Planetary Nomenclature.</li>
       <li>Maps: NASA, JPL-Caltech, GSFC Scientific Visualization Studio, USGS Astrogeology, Johns Hopkins APL and SwRI (New Horizons), NOAA ETOPO 2022, NASA Blue Marble and Black Marble.</li>
+      <li>Earth up close: satellite pictures from <a href="https://esa-worldcover.org/">ESA WorldCover</a> 2021, CC BY 4.0, containing modified Copernicus Sentinel data, recoloured to match the globe. Borders, roads and names © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>, by way of Protomaps, under the Open Database Licence. Further names from Natural Earth, Wikidata and <a href="https://www.geonames.org/">GeoNames</a>, CC BY 4.0.</li>
       <li>Clouds of Earth and Venus and the water map: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a>, CC BY 4.0, resized.</li>
       <li>Shapes of asteroids, comets and small moons: NASA PDS and NAIF, ESA SPICE, JAXA.</li>
       <li>Saturn’s ring brightness and colour: profiles by <a href="https://bjj.mmedia.is/">Björn Jónsson</a> from Voyager and Cassini data.</li>
@@ -207,7 +215,7 @@
       <li>Constellation figures: d3-celestial, copyright 2015 Olaf Frohn, BSD 3-Clause licence. Its terms travel with this page in LICENSES.txt.</li>
     </ul>
     <h3>Keys</h3>
-    <p>Space stops and starts time. Square brackets change its speed. Arrows turn, plus and minus zoom, slash searches, Escape closes.</p>
+    <p>Space stops and starts time. Square brackets change its speed. Arrows turn, plus and minus zoom, slash searches, Escape closes. Near the ground, arrows move over the map, Shift with the arrows tilts and turns the view, and Escape goes back out to the whole Earth.</p>
   </div>
 </dialog>
 

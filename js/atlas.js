@@ -13,8 +13,8 @@ const KINDS = [
   ['B', -9, [1.2, 1.9, 2.5, 3], '#ffe08a', 1], ['D', -9, [1, 1.6, 2.1, 2.6], '#ffe08a', 1], ['S', 3.7, [.8, 1.2, 1.6, 2], '#fffaf0', .62],
   ['m', 5, [.7, 1.6, 3.2, 6], '#ffb74a', 1], ['t', 6.95, [.5, 1.2, 2.5, 5], '#ffd683', .95], ['p', 8.4, [.4, 1, 2, 4.4], '#ffedc2', .92], ['s', 10.1, [.3, .7, 1.5, 3.6], '#ffffff', .8], ['k', 11, [.3, .5, 1.5, 3.4], '#ffcf80', .9], ['r', 11.7, [.3, .5, 1.1, 3], '#ffffff', .62], ['u', 13.2, [.3, .4, .9, 2.6], '#ffffff', .55]];
 const ORDER = Object.fromEntries(KINDS.map((k, i) => [k[0], i]));
-/** From which zoom each set of files is used. */
-const FROM = { l0: -9, l1: 5.2, l2: 6.6, l3: 9, l4: 11.6, l5: 12.6, n0: -9, n1: 5.4, n2: 10.4 }, MAIN = ['l0', 'l1', 'l2', 'l3'], EXTRA = ['l4', 'l5'];
+/** From which zoom each set of files is used. A lighter copy of the map has the sharp lines (l3) around cities only, and sets l5 (primary roads) and l6 (coarser borders and roads) for the land between. */
+const FROM = { l0: -9, l1: 5.2, l2: 6.6, l3: 9, l4: 11.6, l5: 8.2, l6: 9, n0: -9, n1: 5.4, n2: 10.4 }, MAIN = ['l0', 'l1', 'l2', 'l3'], EXTRA = ['l4', 'l5'];
 /** Each file is cut into this many squares a side, so that only the parts in view are drawn. */
 const CUT = 4;
 
@@ -85,7 +85,7 @@ export class Atlas {
     if (!this.fbo) { this.fbo = gl.createFramebuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, this.fbo); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.ink, 0); gl.bindFramebuffer(gl.FRAMEBUFFER, null); } this.fw = W; this.fh = H;
   }
   /** Which stretch of zoom each set of lines covers now: a coarser set steps in while a finer one is still on its way. */
-  ranges() { const o = {}, L = MAIN.filter(s => this.sets[s]); let top = 99; for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; o[s] = [FROM[s], top]; if (this.open[s].length && this.full[s]) top = FROM[s]; } for (const s of EXTRA) if (this.sets[s]) o[s] = [FROM[s], 99]; return o; }
+  ranges() { const o = {}, L = MAIN.filter(s => this.sets[s]); let top = 99; for (let i = L.length - 1; i >= 0; i--) { const s = L[i]; o[s] = [FROM[s], top]; if (this.open[s].length && this.full[s] && (s !== 'l3' || this.full.l6 !== false)) top = FROM[s]; } for (const s of [...EXTRA, 'l6']) if (this.sets[s]) o[s] = [FROM[s], 99]; return o; }
   /** Draws borders and roads over the finished globe. */
   draw(S, W, H, dpr, per, set, strength) {
     if (!this.ready || strength <= 0) return; const gl = this.gl, R = this.ranges(), todo = [], peak = Atlas.zoom(S.alt, per); for (const s in R) for (const f of this.open[s] ?? []) { let k = KINDS.length - 1; while (k >= 0 && KINDS[k][1] - .35 > peak) k--; if (set.roads === false) k = min(k, 2); if (k < 0) continue; const L = []; for (const q of f.data.cells) if (q.ends[k] > 1 && S.see(q.c, q.r)) L.push(q.i * 16, q.ends[k] - 1); if (L.length) todo.push([f, R[s], L]); } if (!todo.length) return;
