@@ -14,7 +14,7 @@ const KINDS = [
   ['m', 5, [.7, 1.6, 3.2, 6], '#ffb74a', 1], ['t', 6.95, [.5, 1.2, 2.5, 5], '#ffd683', .95], ['p', 8.4, [.4, 1, 2, 4.4], '#ffedc2', .92], ['s', 10.1, [.3, .7, 1.5, 3.6], '#ffffff', .8], ['k', 11, [.3, .5, 1.5, 3.4], '#ffcf80', .9], ['r', 11.7, [.3, .5, 1.1, 3], '#ffffff', .62], ['u', 13.2, [.3, .4, .9, 2.6], '#ffffff', .55]];
 const ORDER = Object.fromEntries(KINDS.map((k, i) => [k[0], i]));
 /** From which zoom each set of files is used. A lighter copy of the map has the sharp lines (l3) around cities only, and sets l5 (primary roads) and l6 (coarser borders and roads) for the land between. */
-const FROM = { l0: -9, l1: 5.2, l2: 6.6, l3: 9, l4: 11.6, l5: 8.2, l6: 9, n0: -9, n1: 5.4, n2: 10.4 }, MAIN = ['l0', 'l1', 'l2', 'l3'], EXTRA = ['l4', 'l5'];
+const FROM = { l0: -9, l1: 5.2, l2: 6.6, l3: 9, l4: 11.6, l5: 8.2, l6: 9, n0: -9, n1: 5.4, n2: 10 }, MAIN = ['l0', 'l1', 'l2', 'l3'], EXTRA = ['l4', 'l5'];
 /** Each file is cut into this many squares a side, so that only the parts in view are drawn. */
 const CUT = 4;
 
@@ -99,6 +99,8 @@ export class Atlas {
   /* ---------- names ---------- */
   /** Rows of [kind, first zoom, packed places, names, notes], turned into flat lists sorted by first zoom. */
   names(f, rows) {
+    // Villages: the largest one of each small area comes in earlier, so that no inhabited part of the map stays without names.
+    const seen = new Set(), own = []; rows.sort((a, b) => a[1] - b[1]); for (const r of rows) { if (r[0] !== 'v') { own.push(r); continue; } const T = r[3].split('|'), L = [[], [], []]; for (let j = 0; j < T.length; j++) { const x = far(r[2], j * 9 + 1) / f.u, y = far(r[2], j * 9 + 5) / f.u; let q = 2; for (let h = 1; h >= 0; h--) { const c = h ? .07 : .12, Y = Math.floor(y / c), k = (Math.floor(x * Math.cos(Y * c * Math.PI / 180) / c) * 4096 + Y) * 2 + h; if (!seen.has(k)) { seen.add(k); q = h; } } L[q].push(j); } L.forEach((J, q) => { if (J.length) own.push(['v', min(r[1], [10.1, 10.8, 99][q]), J.map(j => r[2].slice(j * 9, j * 9 + 9)).join(''), J.map(j => T[j]).join('|')]); }); } rows = own;
     rows.sort((a, b) => a[1] - b[1]); let n = 0; for (const r of rows) n += r[2].length / 9; const d = { id: this.made = (this.made ?? 0) + 1, n, pos: new Float32Array(n * 3), z: new Float32Array(n), kind: new Array(n), text: new Array(n), note: new Array(n), lon: new Float32Array(n), lat: new Float32Array(n) }; let i = 0;
     for (const [k, z, s, t, m] of rows) { const T = t.split('|'), N = m ? m.split('|') : null; for (let j = 0; j < T.length; j++, i++) { const lon = far(s, j * 9 + 1) / f.u, lat = far(s, j * 9 + 5) / f.u, p = ecef(lon, lat); d.pos.set(p, i * 3); d.z[i] = z; d.kind[i] = k; d.text[i] = T[j]; d.note[i] = N?.[j] ?? ''; d.lon[i] = lon; d.lat[i] = lat; } } return d;
   }
