@@ -30,6 +30,7 @@ a{color:inherit;text-underline-offset:3px}
 #top>*{pointer-events:auto}
 #home{font-size:22px;padding:0 10px;margin-left:-10px;white-space:nowrap;flex:none}
 #find{position:relative;flex:0 1 330px;margin:0 6px}
+#q:placeholder-shown{text-overflow:ellipsis}
 #find>.ico{position:absolute;left:12px;top:11px;color:var(--dim);pointer-events:none}
 #q{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 12px 0 42px}
 #q::placeholder{color:var(--dim)}
@@ -144,7 +145,7 @@ table{border-collapse:collapse;width:100%;margin:10px 0 14px;font-size:15px}th,t
 #load-bar[hidden]+p{margin-top:4px}
 
 /* beside a chat, about 700px wide */
-@media(max-width:1020px){#hint{bottom:calc(var(--b,var(--dock)) + 58px)}#find{flex:0 1 250px}#card{width:300px}#side{width:320px}body.side #sizes{left:calc(var(--pad) + 338px)}body.side #card{display:none}}
+@media(max-width:1020px){#hint{bottom:calc(var(--b,var(--dock)) + 58px)}#find{flex:0 1 300px}#card{width:300px}#side{width:320px}body.side #sizes{left:calc(var(--pad) + 338px)}body.side #card{display:none}}
 @media(max-width:860px){#find{display:none;position:fixed;top:8px;left:var(--pad);right:var(--pad);margin:0;z-index:5}#find.open{display:block}#find.open #q{background:rgb(20,20,22)}#open-find{display:grid}#nav button{padding:0 11px}#nav{margin-left:auto}#open-find{order:-1;margin-left:4px}#home{order:-2}}
 
 /* phones: the card becomes a sheet above the dock */
